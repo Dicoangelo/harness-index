@@ -111,7 +111,7 @@ async function computeMerkleRootBrowser(entries) {
 }
 
 function getCopySnippets() {
-  const base = state.manifest?.signed_payload?.base_url || 'https://harness-index.vercel.app';
+  const base = state.manifest?.signed_payload?.base_url || 'https://harness-index-beige.vercel.app';
   const sampleIds = state.techniques.slice(0, 2).map((t) => t.id).join(',') || 'context-compaction-livelock-guard,ed25519-jcs-merkle-seal';
   return {
     mcp: `${base}/mcp`,

@@ -414,7 +414,7 @@ function copyDirRecursive(src, dst) {
   }
 }
 
-export function buildIndex(rootDir, { baseUrl = 'https://harness-index.vercel.app' } = {}) {
+export function buildIndex(rootDir, { baseUrl = 'https://harness-index-beige.vercel.app' } = {}) {
   const validation = validateCorpus(rootDir);
   if (!validation.ok) {
     const msg = `Cannot build invalid corpus (${validation.errors.length} errors):\n${validation.errors.map((e) => `  - ${e}`).join('\n')}`;

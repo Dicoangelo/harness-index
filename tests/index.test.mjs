@@ -85,10 +85,10 @@ describe('Schema validation & hygiene', () => {
       fs.cpSync(path.join(ROOT_DIR, 'open-problems'), path.join(tmp, 'open-problems'), { recursive: true });
       fs.cpSync(path.join(ROOT_DIR, 'labs'), path.join(tmp, 'labs'), { recursive: true });
 
-      const target = path.join(tmp, 'techniques', 'livelock-defenses', 'context-compaction-livelock-guard.md');
+      const target = path.join(tmp, 'techniques', 'livelock-defenses', 'p1-self-induced-livelock.md');
       let text = fs.readFileSync(target, 'utf8');
-      text = text.replace('https://github.com/Dicoangelo/meta-vengine', 'http://insecure.example.com');
-      text = text.replace('requires: []', 'requires:\n    - context-compaction-livelock-guard\n    - ghost-node');
+      text = text.replace('https://arxiv.org/abs/2612.29384', 'http://insecure.example.com');
+      text = text.replace('requires: []', 'requires:\n    - p1-self-induced-livelock\n    - ghost-node');
       text += '\nBad dash \u2014 here.\n';
       fs.writeFileSync(target, text, 'utf8');
 
@@ -203,23 +203,28 @@ describe('SQLite FTS5 vs MemoryStore parity & CLI', () => {
       }
 
       assert.deepEqual(
-        sqlite.checkStack(['marchenko-pastur-spectral-radar']),
-        memory.checkStack(['marchenko-pastur-spectral-radar'])
+        sqlite.checkStack(['p5-darwin-immune-v050']),
+        memory.checkStack(['p5-darwin-immune-v050'])
       );
-      assert.equal(sqlite.checkStack(['marchenko-pastur-spectral-radar']).status, 'missing-requirements');
+      assert.equal(sqlite.checkStack(['p5-darwin-immune-v050']).status, 'missing-requirements');
       assert.equal(
-        sqlite.checkStack(['marchenko-pastur-spectral-radar', 'ed25519-jcs-merkle-seal']).status,
+        sqlite.checkStack([
+          'p5-darwin-immune-v050',
+          'p3-ietf-rfc8032-ed25519',
+          'p3-ietf-rfc8785-jcs',
+          'p5-roy-vetterli-effective-rank'
+        ]).status,
         'clean'
       );
 
       assert.deepEqual(
-        sqlite.traceLineage('marchenko-pastur-spectral-radar'),
-        memory.traceLineage('marchenko-pastur-spectral-radar')
+        sqlite.traceLineage('p5-darwin-immune-v050'),
+        memory.traceLineage('p5-darwin-immune-v050')
       );
       assert.deepEqual(sqlite.diagnoseSymptom('silent-livelock'), memory.diagnoseSymptom('silent-livelock'));
       assert.deepEqual(
-        sqlite.diffRecipes('metaventions-boundarycore-mlock', 'metaventions-boundarycore-mlock'),
-        memory.diffRecipes('metaventions-boundarycore-mlock', 'metaventions-boundarycore-mlock')
+        sqlite.diffRecipes('metaventions-boundarycore-mlock-stack', 'frontier-alpha-quant-harness'),
+        memory.diffRecipes('metaventions-boundarycore-mlock-stack', 'frontier-alpha-quant-harness')
       );
       assert.equal(verifyManifestSeal(sqlite.getManifest()).valid, true);
     } finally {
@@ -231,15 +236,15 @@ describe('SQLite FTS5 vs MemoryStore parity & CLI', () => {
   it('executes CLI commands cleanly', () => {
     const search = runCli(['search', 'livelock'], ROOT_DIR);
     assert.equal(search.exitCode, 0);
-    assert.equal(JSON.parse(search.output).total, 1);
+    assert.ok(JSON.parse(search.output).total >= 1);
 
-    const check = runCli(['check-stack', 'marchenko-pastur-spectral-radar'], ROOT_DIR);
+    const check = runCli(['check-stack', 'p5-darwin-immune-v050'], ROOT_DIR);
     assert.equal(check.exitCode, 0);
     assert.equal(JSON.parse(check.output).status, 'missing-requirements');
 
     const labs = runCli(['labs'], ROOT_DIR);
     assert.equal(labs.exitCode, 0);
-    assert.ok(JSON.parse(labs.output).count >= 1);
+    assert.equal(JSON.parse(labs.output).count, 10);
 
     const seal = runCli(['verify-seal'], ROOT_DIR);
     assert.equal(seal.exitCode, 0);
@@ -266,13 +271,13 @@ describe('HTTP REST API, Scalar /docs/, and Remote Streamable HTTP MCP', () => {
         '/api/v1/openapi.json',
         '/api/v1/taxonomy',
         '/api/v1/search?q=ed25519',
-        '/api/v1/techniques/ed25519-jcs-merkle-seal',
-        '/api/v1/check-stack?ids=context-compaction-livelock-guard,ed25519-jcs-merkle-seal',
+        '/api/v1/techniques/p1-meta-vengine-mlock-lease',
+        '/api/v1/check-stack?ids=p1-self-induced-livelock,p1-meta-vengine-mlock-lease',
         '/api/v1/diagnose?symptom=silent-livelock',
-        '/api/v1/lineage/marchenko-pastur-spectral-radar',
+        '/api/v1/lineage/p5-darwin-immune-v050',
         '/api/v1/recipes',
-        '/api/v1/recipes/metaventions-boundarycore-mlock',
-        '/api/v1/diff-recipes?a=metaventions-boundarycore-mlock&b=metaventions-boundarycore-mlock',
+        '/api/v1/recipes/metaventions-boundarycore-mlock-stack',
+        '/api/v1/diff-recipes?a=metaventions-boundarycore-mlock-stack&b=frontier-alpha-quant-harness',
         '/api/v1/playbooks',
         '/api/v1/open-problems',
         '/api/v1/labs',

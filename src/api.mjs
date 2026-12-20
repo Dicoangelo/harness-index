@@ -136,7 +136,7 @@ export function createRequestHandler(store, { distApiDir = null, staticDir = nul
     const method = (req.method || 'GET').toUpperCase();
     const rawUrl = req.url || '/';
     const url = new URL(rawUrl, 'http://127.0.0.1');
-    const pathname = url.pathname;
+    const pathname = url.searchParams.get('__path') || url.pathname;
 
     if (method === 'OPTIONS') {
       setCors(res);

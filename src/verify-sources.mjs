@@ -107,9 +107,21 @@ async function checkWebUrl(url, timeoutMs = 12000) {
   try {
     const head = await attempt('HEAD');
     if (head.ok) return { url, method: 'HEAD', status: head.status, ok: true };
-    if (head.status === 405 || head.status === 403 || head.status === 400) {
-      const get = await attempt('GET');
-      return { url, method: 'GET', status: get.status, ok: get.ok };
+    if (head.status === 405 || head.status === 403 || head.status === 400 || head.status === 303) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          redirect: 'follow',
+          signal: controller.signal,
+          headers: { 'User-Agent': 'harness-index-source-verifier/0.1' }
+        });
+        const ok = res.status >= 200 && res.status < 400;
+        return { url, method: 'GET', status: res.status, ok };
+      } finally {
+        clearTimeout(timer);
+      }
     }
     return { url, method: 'HEAD', status: head.status, ok: false };
   } catch (err) {

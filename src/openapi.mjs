@@ -1,4 +1,4 @@
-export function buildOpenApiSpec({ version, baseUrl = 'https://harness-index.vercel.app' }) {
+export function buildOpenApiSpec({ version, baseUrl = 'https://harness-index-beige.vercel.app' }) {
   const jsonContent = (schema) => ({
     'application/json': { schema }
   });
