@@ -1,0 +1,380 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { buildIndex } from '../src/build.mjs';
+import { runCli } from '../src/cli.mjs';
+import { computeMerkleRoot, jcsStringify, verifyManifestSeal } from '../src/crypto.mjs';
+import { MCP_RESOURCES, MCP_TOOLS, handleMcpRequest } from '../src/mcp.mjs';
+import { scanHygiene } from '../src/schema.mjs';
+import { startServer } from '../src/server.mjs';
+import { MemoryStore, SqliteStore } from '../src/store.mjs';
+import { validateCorpus } from '../src/validate.mjs';
+import { parseYaml } from '../src/yaml.mjs';
+import { verifyManifestFile } from '../verify.mjs';
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+describe('YAML parser', () => {
+  it('parses nested maps, block/flow arrays, colons in URLs, and quoted escapes', () => {
+    const sample = `
+id: test-id
+title: "Colon: Inside # Not Comment"
+url: "https://arxiv.org/abs/2612.29384#section-1"
+plain_url: https://example.org/path#frag
+tags: [alpha, "beta, gamma"]
+empty: []
+nested:
+  flag: true
+  count: 42
+  ratio: 0.75
+  nothing: null
+observations:
+  - claim: "Claim one"
+    metric: "10% delta"
+    source_url: https://example.org/doc
+    locator: "Table 1, p. 3"
+  - claim: 'Single ''quoted'' claim'
+    metric: "bound"
+    source_url: "https://example.org/two"
+    locator: "Section 2"
+`;
+    const parsed = parseYaml(sample);
+    assert.equal(parsed.id, 'test-id');
+    assert.equal(parsed.title, 'Colon: Inside # Not Comment');
+    assert.equal(parsed.url, 'https://arxiv.org/abs/2612.29384#section-1');
+    assert.equal(parsed.plain_url, 'https://example.org/path#frag');
+    assert.deepEqual(parsed.tags, ['alpha', 'beta, gamma']);
+    assert.deepEqual(parsed.empty, []);
+    assert.equal(parsed.nested.flag, true);
+    assert.equal(parsed.nested.count, 42);
+    assert.equal(parsed.nested.ratio, 0.75);
+    assert.equal(parsed.nested.nothing, null);
+    assert.equal(parsed.observations.length, 2);
+    assert.equal(parsed.observations[1].claim, "Single 'quoted' claim");
+  });
+
+  it('parses literal and folded block scalars', () => {
+    const parsed = parseYaml('lit: |\n  line1\n  line2\nfold: >-\n  hello\n  world\n');
+    assert.equal(parsed.lit, 'line1\nline2\n');
+    assert.equal(parsed.fold, 'hello world');
+  });
+});
+
+describe('Schema validation & hygiene', () => {
+  it('validates the seed corpus cleanly', () => {
+    const res = validateCorpus(ROOT_DIR);
+    assert.equal(res.ok, true, res.errors.join('\n'));
+    assert.ok(res.counts.techniques >= 3);
+    assert.ok(res.counts.recipes >= 1);
+    assert.ok(res.counts.playbooks >= 1);
+    assert.ok(res.counts.open_problems >= 1);
+    assert.ok(res.counts.labs >= 1);
+  });
+
+  it('rejects broken edges, self-edges, em dashes, and non-https URLs', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hi-val-'));
+    try {
+      fs.cpSync(path.join(ROOT_DIR, 'taxonomy.yaml'), path.join(tmp, 'taxonomy.yaml'));
+      fs.cpSync(path.join(ROOT_DIR, 'techniques'), path.join(tmp, 'techniques'), { recursive: true });
+      fs.cpSync(path.join(ROOT_DIR, 'recipes'), path.join(tmp, 'recipes'), { recursive: true });
+      fs.cpSync(path.join(ROOT_DIR, 'playbooks'), path.join(tmp, 'playbooks'), { recursive: true });
+      fs.cpSync(path.join(ROOT_DIR, 'open-problems'), path.join(tmp, 'open-problems'), { recursive: true });
+      fs.cpSync(path.join(ROOT_DIR, 'labs'), path.join(tmp, 'labs'), { recursive: true });
+
+      const target = path.join(tmp, 'techniques', 'livelock-defenses', 'context-compaction-livelock-guard.md');
+      let text = fs.readFileSync(target, 'utf8');
+      text = text.replace('https://github.com/Dicoangelo/meta-vengine', 'http://insecure.example.com');
+      text = text.replace('requires: []', 'requires:\n    - context-compaction-livelock-guard\n    - ghost-node');
+      text += '\nBad dash \u2014 here.\n';
+      fs.writeFileSync(target, text, 'utf8');
+
+      const res = validateCorpus(tmp);
+      assert.equal(res.ok, false);
+      assert.ok(res.errors.some((e) => e.includes('self-edge')));
+      assert.ok(res.errors.some((e) => e.includes('broken target "ghost-node"')));
+      assert.ok(res.errors.some((e) => e.includes('em-dash')));
+      assert.ok(res.errors.some((e) => e.includes('https://')));
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps repository text free of prohibited hygiene patterns', () => {
+    const checkPaths = [
+      'package.json',
+      'taxonomy.yaml',
+      'README.md',
+      'verify.mjs',
+      'vercel.json',
+      'api/index.mjs',
+      'web/index.html',
+      'web/styles.css',
+      'web/app.js'
+    ];
+    for (const rel of checkPaths) {
+      const content = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
+      assert.deepEqual(scanHygiene(content, rel), []);
+    }
+  });
+});
+
+describe('Crypto canonicalization, Merkle seal & offline verifier', () => {
+  it('canonicalizes objects identically regardless of insertion order (RFC 8785 JCS)', () => {
+    assert.equal(jcsStringify({ b: 1, a: { d: 4, c: 3 } }), '{"a":{"c":3,"d":4},"b":1}');
+    const r1 = computeMerkleRoot([
+      { kind: 'technique', id: 'b', sha256: '11' },
+      { kind: 'technique', id: 'a', sha256: '22' }
+    ]);
+    const r2 = computeMerkleRoot([
+      { kind: 'technique', id: 'a', sha256: '22' },
+      { kind: 'technique', id: 'b', sha256: '11' }
+    ]);
+    assert.equal(r1, r2);
+  });
+
+  it('builds dist artifacts, verifies clean seal (exit 0), and rejects 1-byte tamper (exit 1)', () => {
+    const build = buildIndex(ROOT_DIR);
+    assert.ok(build.counts.techniques >= 3);
+
+    const manifestPath = path.join(ROOT_DIR, 'dist', 'api', 'v1', 'manifest.json');
+    const clean = verifyManifestFile(manifestPath);
+    assert.equal(clean.valid, true, JSON.stringify(clean.checks));
+
+    const cliOk = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), manifestPath], { encoding: 'utf8' });
+    assert.equal(cliOk.status, 0, cliOk.stderr);
+    assert.match(cliOk.stdout, /VERIFIED INDEX SEAL/);
+
+    // Copy dist/api/v1 into tmp and flip 1 byte in index.jsonl and in manifest.json
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hi-tamper-'));
+    try {
+      const apiCopy = path.join(tmp, 'api', 'v1');
+      fs.mkdirSync(apiCopy, { recursive: true });
+      fs.cpSync(path.join(ROOT_DIR, 'dist', 'api', 'v1'), apiCopy, { recursive: true });
+
+      const cleanCopy = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), path.join(apiCopy, 'manifest.json'), '--artifacts-only'], { encoding: 'utf8' });
+      assert.equal(cleanCopy.status, 0);
+
+      // Tamper 1 byte in index.jsonl
+      const jsonlPath = path.join(apiCopy, 'index.jsonl');
+      const buf = fs.readFileSync(jsonlPath);
+      buf[5] = buf[5] === 0x61 ? 0x62 : 0x61;
+      fs.writeFileSync(jsonlPath, buf);
+
+      const tamperedArtifact = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), path.join(apiCopy, 'manifest.json'), '--artifacts-only'], { encoding: 'utf8' });
+      assert.equal(tamperedArtifact.status, 1);
+
+      // Restore index.jsonl and tamper 1 byte in manifest.json signed_payload
+      fs.copyFileSync(path.join(ROOT_DIR, 'dist', 'api', 'v1', 'index.jsonl'), jsonlPath);
+      const manifestCopyPath = path.join(apiCopy, 'manifest.json');
+      const mObj = JSON.parse(fs.readFileSync(manifestCopyPath, 'utf8'));
+      mObj.signed_payload.version = '0.1.1';
+      fs.writeFileSync(manifestCopyPath, JSON.stringify(mObj, null, 2));
+
+      const tamperedManifest = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), manifestCopyPath, '--artifacts-only'], { encoding: 'utf8' });
+      assert.equal(tamperedManifest.status, 1);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('SQLite FTS5 vs MemoryStore parity & CLI', () => {
+  it('matches across search, stack check, lineage, diagnose, diff, and seal verification', () => {
+    const sqlitePath = path.join(ROOT_DIR, 'dist', 'harness-index.sqlite');
+    const bundlePath = path.join(ROOT_DIR, 'dist', 'bundle.json');
+    const sqlite = SqliteStore.fromFiles(sqlitePath, bundlePath);
+    const memory = MemoryStore.fromFile(bundlePath);
+
+    try {
+      const queries = [
+        {},
+        { q: 'livelock' },
+        { q: 'Ed25519' },
+        { pillar: 'P5' },
+        { symptom: 'silent-livelock' },
+        { has_proof: true }
+      ];
+      for (const q of queries) {
+        assert.deepEqual(sqlite.searchTechniques(q), memory.searchTechniques(q), `Mismatch for query ${JSON.stringify(q)}`);
+      }
+
+      assert.deepEqual(
+        sqlite.checkStack(['marchenko-pastur-spectral-radar']),
+        memory.checkStack(['marchenko-pastur-spectral-radar'])
+      );
+      assert.equal(sqlite.checkStack(['marchenko-pastur-spectral-radar']).status, 'missing-requirements');
+      assert.equal(
+        sqlite.checkStack(['marchenko-pastur-spectral-radar', 'ed25519-jcs-merkle-seal']).status,
+        'clean'
+      );
+
+      assert.deepEqual(
+        sqlite.traceLineage('marchenko-pastur-spectral-radar'),
+        memory.traceLineage('marchenko-pastur-spectral-radar')
+      );
+      assert.deepEqual(sqlite.diagnoseSymptom('silent-livelock'), memory.diagnoseSymptom('silent-livelock'));
+      assert.deepEqual(
+        sqlite.diffRecipes('metaventions-boundarycore-mlock', 'metaventions-boundarycore-mlock'),
+        memory.diffRecipes('metaventions-boundarycore-mlock', 'metaventions-boundarycore-mlock')
+      );
+      assert.equal(verifyManifestSeal(sqlite.getManifest()).valid, true);
+    } finally {
+      sqlite.close();
+      memory.close();
+    }
+  });
+
+  it('executes CLI commands cleanly', () => {
+    const search = runCli(['search', 'livelock'], ROOT_DIR);
+    assert.equal(search.exitCode, 0);
+    assert.equal(JSON.parse(search.output).total, 1);
+
+    const check = runCli(['check-stack', 'marchenko-pastur-spectral-radar'], ROOT_DIR);
+    assert.equal(check.exitCode, 0);
+    assert.equal(JSON.parse(check.output).status, 'missing-requirements');
+
+    const labs = runCli(['labs'], ROOT_DIR);
+    assert.equal(labs.exitCode, 0);
+    assert.ok(JSON.parse(labs.output).count >= 1);
+
+    const seal = runCli(['verify-seal'], ROOT_DIR);
+    assert.equal(seal.exitCode, 0);
+    assert.equal(JSON.parse(seal.output).valid, true);
+  });
+});
+
+describe('HTTP REST API, Scalar /docs/, and Remote Streamable HTTP MCP', () => {
+  it('serves all REST endpoints, /docs/, workbench, and 14 MCP tools + 3 resources', async () => {
+    const { server, port } = await startServer({ rootDir: ROOT_DIR, port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      const paths = [
+        '/',
+        '/styles.css',
+        '/app.js',
+        '/docs/',
+        '/AGENTS.md',
+        '/llms.txt',
+        '/api/v1/manifest.json',
+        '/api/v1/index.jsonl',
+        '/api/v1/graph.json',
+        '/api/v1/sources.json',
+        '/api/v1/openapi.json',
+        '/api/v1/taxonomy',
+        '/api/v1/search?q=ed25519',
+        '/api/v1/techniques/ed25519-jcs-merkle-seal',
+        '/api/v1/check-stack?ids=context-compaction-livelock-guard,ed25519-jcs-merkle-seal',
+        '/api/v1/diagnose?symptom=silent-livelock',
+        '/api/v1/lineage/marchenko-pastur-spectral-radar',
+        '/api/v1/recipes',
+        '/api/v1/recipes/metaventions-boundarycore-mlock',
+        '/api/v1/diff-recipes?a=metaventions-boundarycore-mlock&b=metaventions-boundarycore-mlock',
+        '/api/v1/playbooks',
+        '/api/v1/open-problems',
+        '/api/v1/labs',
+        '/api/v1/labs/metaventions-ai'
+      ];
+      for (const p of paths) {
+        const res = await fetch(`${base}${p}`);
+        assert.equal(res.status, 200, `Expected 200 for ${p}, got ${res.status}`);
+      }
+
+      const docsHtml = await (await fetch(`${base}/docs/`)).text();
+      assert.match(docsHtml, /@scalar\/api-reference/);
+
+      // MCP initialize
+      const initRes = await fetch(`${base}/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })
+      }).then((r) => r.json());
+      assert.equal(initRes.result.serverInfo.name, 'harness-index');
+
+      // MCP tools/list -> 14 exact read-only tools
+      const toolsRes = await fetch(`${base}/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
+      }).then((r) => r.json());
+      assert.equal(toolsRes.result.tools.length, 14);
+      assert.equal(MCP_TOOLS.length, 14);
+
+      // MCP resources/list -> 3 exact resources
+      const resList = await fetch(`${base}/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'resources/list' })
+      }).then((r) => r.json());
+      assert.equal(resList.result.resources.length, 3);
+      assert.equal(MCP_RESOURCES.length, 3);
+
+      // MCP tools/call verify_manifest_seal
+      const callSeal = await fetch(`${base}/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 4,
+          method: 'tools/call',
+          params: { name: 'verify_manifest_seal', arguments: {} }
+        })
+      }).then((r) => r.json());
+      const sealData = JSON.parse(callSeal.result.content[0].text);
+      assert.equal(sealData.valid, true);
+      assert.equal(sealData.pqc_reserved_alg, 'ML-DSA-65');
+
+      // MCP resources/read harness://lite-graph
+      const readRes = await fetch(`${base}/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 5,
+          method: 'resources/read',
+          params: { uri: 'harness://lite-graph' }
+        })
+      }).then((r) => r.json());
+      const graphObj = JSON.parse(readRes.result.contents[0].text);
+      assert.ok(graphObj.edges.length >= 2);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('handles direct handleMcpRequest errors cleanly', () => {
+    const store = MemoryStore.fromFile(path.join(ROOT_DIR, 'dist', 'bundle.json'));
+    const badTool = handleMcpRequest(store, { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'nope' } });
+    assert.equal(badTool.error.code, -32602);
+    const badRes = handleMcpRequest(store, { jsonrpc: '2.0', id: 10, method: 'resources/read', params: { uri: 'harness://nope' } });
+    assert.equal(badRes.error.code, -32002);
+  });
+
+  it('verifies the Ed25519 manifest seal via WebCrypto (browser parity)', async () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'dist', 'api', 'v1', 'manifest.json'), 'utf8'));
+    const canonicalBytes = new TextEncoder().encode(jcsStringify(manifest.signed_payload));
+    const spki = Uint8Array.from(Buffer.from(manifest.seal.public_key_spki_b64, 'base64'));
+    const sig = Uint8Array.from(Buffer.from(manifest.seal.signature_b64, 'base64'));
+    const pubKey = await globalThis.crypto.subtle.importKey('spki', spki, { name: 'Ed25519' }, true, ['verify']);
+    const ok = await globalThis.crypto.subtle.verify({ name: 'Ed25519' }, pubKey, sig, canonicalBytes);
+    assert.equal(ok, true);
+  });
+
+  it('serves MCP over stdio transport cleanly', () => {
+    const input = [
+      JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'resources/list' })
+    ].join('\n') + '\n';
+    const proc = spawnSync(process.execPath, [path.join(ROOT_DIR, 'src', 'mcp.mjs'), '--stdio'], {
+      input,
+      encoding: 'utf8'
+    });
+    assert.equal(proc.status, 0, proc.stderr);
+    const lines = proc.stdout.trim().split('\n').map((l) => JSON.parse(l));
+    assert.equal(lines[0].result.tools.length, 14);
+    assert.equal(lines[1].result.resources.length, 3);
+  });
+});

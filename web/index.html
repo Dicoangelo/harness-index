@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>harness-index | Model-7 Agent Harness, Safety &amp; Provenance Workbench</title>
+  <meta name="description" content="Zero-dependency Model-7 agent harness, compaction, oversight, formal verification, spectral eval, and Ed25519 provenance index." />
+  <meta name="theme-color" content="#05070D" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-dot"></span>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">harness-index</h1>
+          <p class="brand-sub">Model-7 Agent Harness, Oversight &amp; Provenance Index</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="copy-box" aria-label="Agent quick access commands">
+          <div class="copy-tabs" role="tablist" aria-label="Agent access mode">
+            <button type="button" class="copy-tab active" data-copy-mode="mcp" role="tab" aria-selected="true">MCP</button>
+            <button type="button" class="copy-tab" data-copy-mode="cli" role="tab" aria-selected="false">CLI</button>
+            <button type="button" class="copy-tab" data-copy-mode="api" role="tab" aria-selected="false">API</button>
+            <button type="button" class="copy-tab" data-copy-mode="jsonl" role="tab" aria-selected="false">Index JSONL</button>
+            <button type="button" class="copy-tab" data-copy-mode="graph" role="tab" aria-selected="false">Graph Check</button>
+            <button type="button" class="copy-tab" data-copy-mode="verify" role="tab" aria-selected="false">Verify Seal</button>
+          </div>
+          <div class="copy-row">
+            <code id="copy-value" class="copy-value">https://harness-index.vercel.app/mcp</code>
+            <button type="button" id="copy-btn" class="copy-btn">Copy</button>
+          </div>
+        </div>
+
+        <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">
+          <span id="theme-label">Quartz Light</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="meta-bar" id="meta-bar" role="status" aria-live="polite">
+      <span class="meta-chip" id="meta-rev">REV 0.1.0</span>
+      <span class="meta-sep">|</span>
+      <span class="meta-chip" id="meta-techniques">TECHNIQUES --</span>
+      <span class="meta-sep">|</span>
+      <span class="meta-chip" id="meta-edges">EDGES --</span>
+      <span class="meta-sep">|</span>
+      <span class="meta-chip" id="meta-recipes">RECIPES --</span>
+      <span class="meta-sep">|</span>
+      <span class="meta-chip" id="meta-labs">LABS --</span>
+      <span class="meta-sep">|</span>
+      <span class="meta-chip" id="meta-sources">SOURCES --</span>
+      <span class="meta-sep">|</span>
+      <span class="meta-chip meta-seal" id="meta-seal">ED25519 SEALED</span>
+      <span class="meta-links">
+        <a href="/docs/">OpenAPI Docs</a>
+        <a href="/AGENTS.md">AGENTS.md</a>
+        <a href="/llms.txt">llms.txt</a>
+      </span>
+    </div>
+  </header>
+
+  <nav class="tab-nav" role="tablist" aria-label="Workbench sections">
+    <div class="tab-nav-inner">
+      <button type="button" class="nav-tab active" data-tab="techniques" role="tab" aria-selected="true">Techniques</button>
+      <button type="button" class="nav-tab" data-tab="stack" role="tab" aria-selected="false">Stack Check</button>
+      <button type="button" class="nav-tab" data-tab="recipes" role="tab" aria-selected="false">Recipes &amp; Diff</button>
+      <button type="button" class="nav-tab" data-tab="labs" role="tab" aria-selected="false">Frontier Labs</button>
+      <button type="button" class="nav-tab" data-tab="playbooks" role="tab" aria-selected="false">Failure Playbooks</button>
+      <button type="button" class="nav-tab" data-tab="problems" role="tab" aria-selected="false">Model-7 Open Problems</button>
+      <button type="button" class="nav-tab" data-tab="sources" role="tab" aria-selected="false">Sources &amp; Ed25519 Seal</button>
+    </div>
+  </nav>
+
+  <main class="workspace">
+    <!-- Tab 1: Techniques -->
+    <section id="panel-techniques" class="tab-panel active" role="tabpanel">
+      <div class="tech-layout">
+        <aside class="facet-sidebar" aria-label="Technique filters">
+          <div class="facet-header">
+            <h2>Facets</h2>
+            <button type="button" id="clear-filters" class="link-btn">Reset</button>
+          </div>
+
+          <label class="facet-group">
+            <span class="facet-label">Pillar</span>
+            <select id="filter-pillar" class="input-select">
+              <option value="">All Pillars (P1-P6)</option>
+            </select>
+          </label>
+
+          <label class="facet-group">
+            <span class="facet-label">Horizon Regime</span>
+            <select id="filter-regime" class="input-select">
+              <option value="">All Regimes</option>
+            </select>
+          </label>
+
+          <label class="facet-group">
+            <span class="facet-label">Evidence Tier</span>
+            <select id="filter-tier" class="input-select">
+              <option value="">All Tiers (T1-T5)</option>
+            </select>
+          </label>
+
+          <label class="facet-group">
+            <span class="facet-label">Failure Symptom</span>
+            <select id="filter-symptom" class="input-select">
+              <option value="">All Symptoms</option>
+            </select>
+          </label>
+
+          <label class="facet-check">
+            <input type="checkbox" id="filter-proof" />
+            <span>Executable proof hook only</span>
+          </label>
+
+          <div class="facet-summary" id="tech-facet-summary">Showing 0 techniques</div>
+        </aside>
+
+        <div class="tech-main">
+          <div class="search-row">
+            <input type="search" id="tech-search" class="input-search" placeholder="Search techniques, mechanisms, citations, symptoms..." aria-label="Search techniques" />
+          </div>
+          <div id="tech-list" class="card-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Stack Check -->
+    <section id="panel-stack" class="tab-panel" role="tabpanel" hidden>
+      <div class="section-intro">
+        <h2>Lite-Graph Stack Compatibility Check</h2>
+        <p>Select techniques to evaluate <code>conflicts_with</code>, missing <code>requires</code> prerequisites, and <code>synergizes_with</code> edges live.</p>
+      </div>
+      <div class="stack-toolbar">
+        <button type="button" id="run-stack-check" class="primary-btn">Run Stack Check</button>
+        <button type="button" id="clear-stack-check" class="ghost-btn">Clear Selection</button>
+        <span id="stack-selected-count" class="muted-mono">0 selected</span>
+      </div>
+      <div id="stack-picker" class="picker-grid"></div>
+      <div id="stack-result" class="result-panel"></div>
+    </section>
+
+    <!-- Tab 3: Recipes & Diff -->
+    <section id="panel-recipes" class="tab-panel" role="tabpanel" hidden>
+      <div class="section-intro">
+        <h2>Recipes &amp; Side-by-Side Diff</h2>
+        <p>Compare any two frontier harness stacks across shared techniques, tradeoffs, horizon regimes, and lite-graph compatibility.</p>
+      </div>
+      <div class="diff-controls">
+        <label class="facet-group">
+          <span class="facet-label">Recipe A</span>
+          <select id="diff-a" class="input-select"></select>
+        </label>
+        <label class="facet-group">
+          <span class="facet-label">Recipe B</span>
+          <select id="diff-b" class="input-select"></select>
+        </label>
+        <button type="button" id="run-diff" class="primary-btn">Diff Stacks</button>
+      </div>
+      <div id="diff-result" class="result-panel"></div>
+      <h3 class="subsection-title">All Recipes</h3>
+      <div id="recipes-list" class="card-grid"></div>
+    </section>
+
+    <!-- Tab 4: Frontier Labs -->
+    <section id="panel-labs" class="tab-panel" role="tabpanel" hidden>
+      <div class="section-intro">
+        <h2>Frontier Labs &amp; Open-Source Projects</h2>
+        <p>Dossiers covering Model-7 harness architecture, safety disclosures, execution sandboxes, and verification standards.</p>
+      </div>
+      <div id="labs-list" class="card-grid"></div>
+    </section>
+
+    <!-- Tab 5: Failure Playbooks -->
+    <section id="panel-playbooks" class="tab-panel" role="tabpanel" hidden>
+      <div class="section-intro">
+        <h2>Failure-Mode Diagnostic Playbooks</h2>
+        <p>Interactive symptom-to-mitigation triage trees linked directly to verifiable harness techniques.</p>
+      </div>
+      <div class="playbook-controls">
+        <label class="facet-group inline-group">
+          <span class="facet-label">Filter Symptom</span>
+          <select id="playbook-symptom" class="input-select">
+            <option value="">All Symptoms</option>
+          </select>
+        </label>
+      </div>
+      <div id="playbooks-list" class="stack-list"></div>
+    </section>
+
+    <!-- Tab 6: Model-7 Open Problems -->
+    <section id="panel-problems" class="tab-panel" role="tabpanel" hidden>
+      <div class="section-intro">
+        <h2>Model-7 Open Problems</h2>
+        <p>Expired assumptions, latent-reasoning bottlenecks, and open research targets awaiting replicated solutions.</p>
+      </div>
+      <div class="playbook-controls">
+        <label class="facet-group inline-group">
+          <span class="facet-label">Filter Pillar</span>
+          <select id="problem-pillar" class="input-select">
+            <option value="">All Pillars</option>
+          </select>
+        </label>
+      </div>
+      <div id="problems-list" class="stack-list"></div>
+    </section>
+
+    <!-- Tab 7: Sources & Ed25519 Seal -->
+    <section id="panel-sources" class="tab-panel" role="tabpanel" hidden>
+      <div class="seal-card">
+        <div class="seal-card-top">
+          <div>
+            <h2>Zero-Trust WebCrypto Seal Verifier</h2>
+            <p>Recomputes RFC 8785 JCS canonical bytes, SHA-256 RFC 6962 (0x00/0x01) Merkle root, RFC 8032 Ed25519 signature, and sibling artifact digests directly inside your browser.</p>
+          </div>
+          <button type="button" id="verify-seal-btn" class="primary-btn">Verify Ed25519 Seal</button>
+        </div>
+        <div id="seal-receipt" class="seal-receipt muted-mono">Click "Verify Ed25519 Seal" to run client-side WebCrypto verification.</div>
+      </div>
+
+      <div class="search-row">
+        <input type="search" id="source-search" class="input-search" placeholder="Filter primary sources by URL, arXiv ID, or citing record..." aria-label="Filter sources" />
+      </div>
+      <div id="sources-list" class="table-wrap"></div>
+    </section>
+  </main>
+
+  <!-- Slide-over Technique Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="detail-drawer" class="detail-drawer" aria-label="Technique detail" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <span id="drawer-kicker" class="drawer-kicker"></span>
+        <h2 id="drawer-title" class="drawer-title"></h2>
+      </div>
+      <button type="button" id="drawer-close" class="ghost-btn" aria-label="Close detail drawer">Close</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>harness-index | Zero-dependency Node 22 ESM | Ed25519 + ML-DSA-65 reserved</span>
+      <span>Seal scope: proves byte commitment only; verify external sources independently.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

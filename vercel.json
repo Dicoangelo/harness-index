@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/web",
+  "functions": {
+    "api/index.mjs": {
+      "includeFiles": "dist/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.mjs" },
+    { "source": "/mcp", "destination": "/api/index.mjs" },
+    { "source": "/docs", "destination": "/api/index.mjs" },
+    { "source": "/docs/(.*)", "destination": "/api/index.mjs" },
+    { "source": "/AGENTS.md", "destination": "/api/index.mjs" },
+    { "source": "/llms.txt", "destination": "/api/index.mjs" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ]
+}

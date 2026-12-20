@@ -1,0 +1,132 @@
+version: "0.1.0"
+name: "harness-index"
+pillars:
+  - id: P1
+    slug: compaction-memory
+    label: "Compaction & Memory"
+    categories:
+      - id: context-compaction
+        label: "Context Compaction"
+      - id: virtual-memory-paging
+        label: "Virtual Memory Paging"
+      - id: livelock-defenses
+        label: "Livelock Defenses"
+  - id: P2
+    slug: oversight-safety
+    label: "Oversight & Safety"
+    categories:
+      - id: post-linguistic-oversight
+        label: "Post-Linguistic Oversight"
+      - id: sandbagging-sabotage
+        label: "Sandbagging & Sabotage"
+      - id: control-auditing-games
+        label: "Control & Auditing Games"
+  - id: P3
+    slug: verification-provenance
+    label: "Verification & Provenance"
+    categories:
+      - id: formal-verification
+        label: "Formal Verification"
+      - id: execution-sandboxes
+        label: "Execution Sandboxes"
+      - id: cryptographic-provenance
+        label: "Cryptographic Provenance"
+  - id: P4
+    slug: multi-agent-governance
+    label: "Multi-Agent Governance"
+    categories:
+      - id: intent-lineage
+        label: "Intent Lineage"
+      - id: self-governance-debate
+        label: "Self-Governance & Debate"
+      - id: collusion-defenses
+        label: "Collusion Defenses"
+  - id: P5
+    slug: spectral-eval
+    label: "Spectral Geometry & Eval"
+    categories:
+      - id: spectral-collapse
+        label: "Spectral Collapse"
+      - id: anti-circular-eval
+        label: "Anti-Circular Eval"
+      - id: calibration-oracles
+        label: "Calibration & Oracles"
+  - id: P6
+    slug: harness-infra
+    label: "Harness Infrastructure"
+    categories:
+      - id: managed-agent-runtimes
+        label: "Managed Agent Runtimes"
+      - id: self-evolving-skills
+        label: "Self-Evolving Skills"
+      - id: deterministic-offload
+        label: "Deterministic Offload"
+
+evidence_tiers:
+  - id: T1
+    label: "T1: Replicated Ablation / Formal Proof"
+    description: "Replicated controlled ablation, formal mathematical proof, or verified cryptographic standard."
+  - id: T2
+    label: "T2: Single Controlled Ablation / Benchmark"
+    description: "Single controlled empirical ablation or deterministic benchmark with reproducible methodology."
+  - id: T3
+    label: "T3: Frontier Production / Lab Disclosure"
+    description: "Frontier lab disclosure, deployed production architecture report, or live open-source artifact."
+  - id: T4
+    label: "T4: Practitioner Consensus"
+    description: "Repeated engineering consensus across independent agent harness implementations."
+  - id: T5
+    label: "T5: Open Hypothesis / Model-7 Forecast"
+    description: "Open theoretical hypothesis, early preprint, or Model-7 frontier forecast awaiting replication."
+
+verdicts:
+  - scales-up
+  - regime-dependent
+  - necessary-at-frontier
+  - fails-at-model-7
+  - open-research
+
+horizon_regimes:
+  - single-turn
+  - multi-turn-session
+  - multi-day-autonomous
+  - multi-agent-swarm
+
+optimization_axes:
+  - invariant-retention
+  - loop-safety
+  - oversight-fidelity
+  - token-efficiency
+  - audit-verifiability
+
+failure_symptoms:
+  - id: silent-livelock
+    label: "Silent Livelock"
+  - id: post-compaction-amnesia
+    label: "Post-Compaction Amnesia"
+  - id: no-cot-covert-reasoning
+    label: "No-CoT Covert Reasoning"
+  - id: unverbalized-eval-awareness
+    label: "Unverbalized Eval Awareness"
+  - id: reasoning-sandbagging
+    label: "Reasoning Sandbagging"
+  - id: rms-spread-illusion
+    label: "RMS Spread Illusion"
+  - id: rank1-groupthink
+    label: "Rank-1 Groupthink"
+  - id: factor-crowding
+    label: "Factor Crowding"
+  - id: steganographic-collusion
+    label: "Steganographic Collusion"
+  - id: intent-lineage-drift
+    label: "Intent Lineage Drift"
+  - id: circular-eval-overfit
+    label: "Circular Eval Overfit"
+  - id: symlink-bypass
+    label: "Symlink Bypass"
+
+edge_relations:
+  - requires
+  - synergizes_with
+  - conflicts_with
+  - evolved_from
