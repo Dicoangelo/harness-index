@@ -16,6 +16,8 @@ techniques:
   - "p6-swelsp-symbol-indexed"
   - "p3-meta-agents-rule-of-two"
   - "p3-camel-prompt-injection-design"
+  - "p3-ietf-rfc8032-ed25519"
+  - "p3-ietf-rfc8785-jcs"
   - "p1-meta-vengine-mlock-lease"
 tradeoffs:
   - "Underperforms prescriptive harnesses on smaller/weaker model tiers where KEEL scaffolding wins."

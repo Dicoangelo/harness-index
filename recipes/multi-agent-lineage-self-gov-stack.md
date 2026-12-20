@@ -17,6 +17,11 @@ techniques:
   - "p4-epistemic-sybil-resistance"
   - "p4-covert-assistance"
   - "p4-canonifier-bft-inference"
+  - "p3-ai-agent-gov-formal-verif"
+  - "p3-ietf-rfc8032-ed25519"
+  - "p3-camel-prompt-injection-design"
+  - "p3-meta-agents-rule-of-two"
+  - "p3-agents-tamper-own-traces"
   - "p1-cokv-page-ownership"
   - "p1-prefix-cache-thrashing"
 tradeoffs:

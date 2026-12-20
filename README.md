@@ -4,11 +4,11 @@
 
 Built strictly on Node.js 22+ built-ins (`node:sqlite`, `node:crypto`, `node:http`, `node:test`, `node:fs`). Zero runtime packages. Zero dev packages.
 
-| Metric | Verified Value (`v0.1.0`) |
+| Metric | Verified Value (`v0.2.0`) |
 | --- | --- |
 | Primary-source techniques | **70** across **6** pillars and **18** categories |
 | Typed lite-graph edges | **331** (`250` `synergizes_with`, `30` `evolved_from`, `26` `conflicts_with`, `25` `requires`) |
-| Composed harness recipes | **10** end-to-end stacks (`3` with executable `proof_cmd`) |
+| Composed harness recipes | **10** end-to-end stacks (**10/10** `check_stack` clean; `3` with executable `proof_cmd`) |
 | Symptom failure playbooks | **10** Model-7 diagnostic guides |
 | Frontier open problems | **12** active bottlenecks (`2` per pillar) |
 | Lab and collective dossiers | **10** frontier labs, academic groups, independent researchers, and Metaventions AI |
@@ -43,16 +43,16 @@ Static Markdown catalogs stop at reading and search. `harness-index` adds two en
 
 | Surface | URL | Purpose |
 | --- | --- | --- |
-| Black Amethyst Workbench | `https://harness-index-beige.vercel.app/` | Interactive 7-tab browser UI with dark/Quartz Light toggle and WebCrypto seal check |
-| Remote Streamable HTTP MCP | `https://harness-index-beige.vercel.app/mcp` | `POST /mcp` JSON-RPC 2.0 (`14` read-only tools, `3` `harness://` resources) |
-| Scalar OpenAPI 3.1 Docs | `https://harness-index-beige.vercel.app/docs/` | Interactive REST API reference |
-| Agent Playbook | `https://harness-index-beige.vercel.app/AGENTS.md` | Machine-oriented operating instructions for coding and research agents |
-| `llms.txt` | `https://harness-index-beige.vercel.app/llms.txt` | Concise discovery manifest |
-| Signed Manifest | `https://harness-index-beige.vercel.app/api/v1/manifest.json` | Ed25519 + JCS + RFC 6962 Merkle root seal |
-| Full Corpus JSONL | `https://harness-index-beige.vercel.app/api/v1/index.jsonl` | Streaming record feed |
-| Typed Lite-Graph | `https://harness-index-beige.vercel.app/api/v1/graph.json` | `70` technique nodes, `331` typed edges |
-| Verified Sources | `https://harness-index-beige.vercel.app/api/v1/sources.json` | `72` canonical `https://` citations (`50` arXiv, `22` web) |
-| OpenAPI 3.1 Spec | `https://harness-index-beige.vercel.app/api/v1/openapi.json` | Full REST contract |
+| Black Amethyst Workbench | `https://index.metaventionsai.com/` | Interactive 7-tab browser UI with dark/Quartz Light toggle, radial SVG lite-graph topology, and WebCrypto seal check |
+| Remote Streamable HTTP MCP | `https://index.metaventionsai.com/mcp` | `POST /mcp` JSON-RPC 2.0 (`14` read-only tools with strict schema validation, `3` `harness://` resources) |
+| Scalar OpenAPI 3.1 Docs | `https://index.metaventionsai.com/docs/` | Interactive REST API reference |
+| Agent Playbook | `https://index.metaventionsai.com/AGENTS.md` | Machine-oriented operating instructions for coding and research agents |
+| `llms.txt` | `https://index.metaventionsai.com/llms.txt` | Concise discovery manifest |
+| Signed Manifest | `https://index.metaventionsai.com/api/v1/manifest.json` | Ed25519 + JCS + RFC 6962 Merkle root seal |
+| Full Corpus JSONL | `https://index.metaventionsai.com/api/v1/index.jsonl` | Streaming record feed |
+| Typed Lite-Graph | `https://index.metaventionsai.com/api/v1/graph.json` | `70` technique nodes, `331` typed edges |
+| Verified Sources | `https://index.metaventionsai.com/api/v1/sources.json` | `72` canonical `https://` citations (`50` arXiv, `22` web) |
+| OpenAPI 3.1 Spec | `https://index.metaventionsai.com/api/v1/openapi.json` | Full REST contract |
 
 ### Connect via MCP
 
@@ -60,7 +60,7 @@ Static Markdown catalogs stop at reading and search. `harness-index` adds two en
 {
   "mcpServers": {
     "harness-index": {
-      "url": "https://harness-index-beige.vercel.app/mcp"
+      "url": "https://index.metaventionsai.com/mcp"
     }
   }
 }
@@ -145,4 +145,4 @@ Repository layout:
 - **Code, tooling, schemas, and verifier (`src/`, `api/`, `web/`, `verify.mjs`, `tests/`):** MIT License.
 - **Structured index corpus and Markdown specifications (`techniques/`, `recipes/`, `playbooks/`, `open-problems/`, `labs/`, `SOURCES.md`, `dist/api/v1/`):** CC0 1.0 Universal (Public Domain Dedication). Primary papers, standards, and blog posts remain the work of their respective authors and are cited by canonical `https://` URL and exact locator.
 
-Maintained by [Dico Angelo](https://github.com/Dicoangelo) / [Metaventions AI](https://hq.metaventionsai.com/).
+Maintained by [Dico Angelo](https://github.com/Dicoangelo) / [Metaventions AI](https://www.metaventionsai.com/) | [HQ](https://hq.metaventionsai.com/) | [Auditor](https://hq.metaventionsai.com/audit) | [Horizon](https://horizon.metaventionsai.com/) | [Frontier Alpha](https://frontier-alpha.metaventionsai.com/boundary).

@@ -7,7 +7,11 @@ const state = {
   openProblems: [],
   labs: [],
   sources: [],
+  graph: null,
   selectedStack: new Set(),
+  topoPillar: 'ALL',
+  topoRelations: new Set(['requires', 'synergizes_with', 'conflicts_with', 'evolved_from']),
+  topoFocusedNode: null,
   copyMode: 'mcp'
 };
 
@@ -111,7 +115,11 @@ async function computeMerkleRootBrowser(entries) {
 }
 
 function getCopySnippets() {
-  const base = state.manifest?.signed_payload?.base_url || 'https://harness-index-beige.vercel.app';
+  const liveOrigin =
+    typeof window !== 'undefined' && /^https?:\/\//.test(window.location.origin || '')
+      ? window.location.origin
+      : null;
+  const base = liveOrigin || state.manifest?.signed_payload?.base_url || 'https://index.metaventionsai.com';
   const sampleIds = state.techniques.slice(0, 2).map((t) => t.id).join(',') || 'context-compaction-livelock-guard,ed25519-jcs-merkle-seal';
   return {
     mcp: `${base}/mcp`,
@@ -363,9 +371,306 @@ function renderStackPicker() {
       else state.selectedStack.delete(id);
       item.classList.toggle('selected', cb.checked);
       document.getElementById('stack-selected-count').textContent = `${state.selectedStack.size} selected`;
+      syncTopologySelection();
     });
   }
   document.getElementById('stack-selected-count').textContent = `${state.selectedStack.size} selected`;
+  syncTopologySelection();
+}
+
+const PILLAR_COLORS = {
+  P1: '#22D3EE',
+  P2: '#F43F5E',
+  P3: '#10B981',
+  P4: '#F59E0B',
+  P5: '#A78BFA',
+  P6: '#60A5FA'
+};
+
+const RELATION_LABELS = {
+  requires: 'requires',
+  synergizes_with: 'synergizes_with',
+  conflicts_with: 'conflicts_with',
+  evolved_from: 'evolved_from'
+};
+
+function syncTopologySelection() {
+  const stage = document.getElementById('topo-stage');
+  if (!stage) return;
+  for (const g of stage.querySelectorAll('.topo-node[data-node-id]')) {
+    g.classList.toggle('selected', state.selectedStack.has(g.getAttribute('data-node-id')));
+  }
+}
+
+function updateTopologyHighlight() {
+  const stage = document.getElementById('topo-stage');
+  const readout = document.getElementById('topo-readout');
+  if (!stage || !state.graph) return;
+  const focusId = state.topoFocusedNode;
+  const activePillar = state.topoPillar;
+  const nodesById = new Map((state.graph.nodes || []).map((n) => [n.id, n]));
+  const incidentNodes = new Set();
+  if (focusId) incidentNodes.add(focusId);
+
+  let visibleEdges = 0;
+  let hotCounts = { requires: 0, synergizes_with: 0, conflicts_with: 0, evolved_from: 0 };
+
+  for (const edgeEl of stage.querySelectorAll('.topo-edge')) {
+    const src = edgeEl.getAttribute('data-src');
+    const dst = edgeEl.getAttribute('data-dst');
+    const rel = edgeEl.getAttribute('data-rel');
+    const relEnabled = state.topoRelations.has(rel);
+    edgeEl.classList.toggle('hidden', !relEnabled);
+    edgeEl.classList.remove('hot', 'dim');
+    if (!relEnabled) continue;
+
+    if (focusId) {
+      if (src === focusId || dst === focusId) {
+        edgeEl.classList.add('hot');
+        incidentNodes.add(src);
+        incidentNodes.add(dst);
+        hotCounts[rel] = (hotCounts[rel] || 0) + 1;
+        visibleEdges += 1;
+      } else {
+        edgeEl.classList.add('dim');
+      }
+    } else if (activePillar !== 'ALL') {
+      const sp = nodesById.get(src)?.pillar;
+      const dp = nodesById.get(dst)?.pillar;
+      if (sp === activePillar || dp === activePillar) {
+        edgeEl.classList.add('hot');
+        visibleEdges += 1;
+      } else {
+        edgeEl.classList.add('dim');
+      }
+    } else {
+      visibleEdges += 1;
+    }
+  }
+
+  for (const nodeEl of stage.querySelectorAll('.topo-node[data-node-id]')) {
+    const id = nodeEl.getAttribute('data-node-id');
+    const pillar = nodeEl.getAttribute('data-pillar');
+    nodeEl.classList.remove('hot', 'dim');
+    if (focusId) {
+      if (id === focusId) nodeEl.classList.add('hot');
+      else if (!incidentNodes.has(id)) nodeEl.classList.add('dim');
+    } else if (activePillar !== 'ALL') {
+      if (pillar !== activePillar) nodeEl.classList.add('dim');
+    }
+  }
+
+  const centerSub = stage.querySelector('#topo-center-sub');
+  if (centerSub) {
+    centerSub.textContent = `${visibleEdges} visible edges`;
+  }
+
+  if (readout) {
+    if (focusId && nodesById.has(focusId)) {
+      const n = nodesById.get(focusId);
+      readout.textContent = `${n.id} (${n.pillar} / ${n.category} | ${n.evidence_tier}) | req=${hotCounts.requires} syn=${hotCounts.synergizes_with} conf=${hotCounts.conflicts_with} evo=${hotCounts.evolved_from} | click to inspect`;
+    } else if (activePillar !== 'ALL') {
+      const count = (state.graph.nodes || []).filter((n) => n.pillar === activePillar).length;
+      readout.textContent = `Filter: ${activePillar} (${count} nodes, ${visibleEdges} incident edges). Click any node to open its detail drawer.`;
+    } else {
+      readout.textContent = 'Hover or focus any node to highlight incident edges. Click a node to open its detail drawer.';
+    }
+  }
+}
+
+function renderTopology() {
+  const stage = document.getElementById('topo-stage');
+  const titleEl = document.getElementById('topology-title');
+  const pillarBar = document.getElementById('topo-pillar-filters');
+  const edgeBar = document.getElementById('topo-edge-filters');
+  if (!stage || !state.graph) return;
+
+  const nodes = state.graph.nodes || [];
+  const edges = state.graph.edges || [];
+  if (titleEl) {
+    titleEl.textContent = `Lite-Graph Topology (${nodes.length} Nodes | ${edges.length} Edges)`;
+  }
+
+  const pillarOrder = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
+  const pillarMeta = new Map((state.taxonomy?.pillars || []).map((p) => [p.id, p]));
+  const grouped = new Map(pillarOrder.map((p) => [p, []]));
+  for (const n of nodes) {
+    if (!grouped.has(n.pillar)) grouped.set(n.pillar, []);
+    grouped.get(n.pillar).push(n);
+  }
+  for (const list of grouped.values()) {
+    list.sort((a, b) => a.category.localeCompare(b.category) || a.id.localeCompare(b.id));
+  }
+
+  const relCounts = { requires: 0, synergizes_with: 0, conflicts_with: 0, evolved_from: 0 };
+  for (const e of edges) {
+    relCounts[e.relation] = (relCounts[e.relation] || 0) + 1;
+  }
+
+  if (pillarBar) {
+    const chips = ['ALL', ...pillarOrder].map((pid) => {
+      const label = pid === 'ALL' ? `ALL (${nodes.length})` : `${pid} (${(grouped.get(pid) || []).length})`;
+      return `<button type="button" class="topo-chip ${state.topoPillar === pid ? 'active' : ''}" data-topo-pillar="${escapeHtml(pid)}">${escapeHtml(label)}</button>`;
+    });
+    pillarBar.innerHTML = chips.join('');
+    for (const btn of pillarBar.querySelectorAll('[data-topo-pillar]')) {
+      btn.addEventListener('click', () => {
+        state.topoPillar = btn.getAttribute('data-topo-pillar');
+        state.topoFocusedNode = null;
+        for (const b of pillarBar.querySelectorAll('[data-topo-pillar]')) {
+          b.classList.toggle('active', b === btn);
+        }
+        updateTopologyHighlight();
+      });
+    }
+  }
+
+  if (edgeBar) {
+    edgeBar.innerHTML = Object.keys(RELATION_LABELS)
+      .map((rel) => {
+        const active = state.topoRelations.has(rel);
+        return `<button type="button" class="topo-chip ${active ? '' : 'off'}" data-topo-rel="${escapeHtml(rel)}" aria-pressed="${String(active)}"><span class="topo-swatch topo-swatch-${escapeHtml(rel)}"></span>${escapeHtml(rel)} (${relCounts[rel] || 0})</button>`;
+      })
+      .join('');
+    for (const btn of edgeBar.querySelectorAll('[data-topo-rel]')) {
+      btn.addEventListener('click', () => {
+        const rel = btn.getAttribute('data-topo-rel');
+        if (state.topoRelations.has(rel)) state.topoRelations.delete(rel);
+        else state.topoRelations.add(rel);
+        const on = state.topoRelations.has(rel);
+        btn.classList.toggle('off', !on);
+        btn.setAttribute('aria-pressed', String(on));
+        updateTopologyHighlight();
+      });
+    }
+  }
+
+  const cx = 420;
+  const cy = 310;
+  const nodeR = 212;
+  const labelR = 272;
+  const pos = new Map();
+  const degree = new Map();
+  for (const e of edges) {
+    degree.set(e.source, (degree.get(e.source) || 0) + 1);
+    degree.set(e.target, (degree.get(e.target) || 0) + 1);
+  }
+
+  const sectorSpan = (Math.PI * 2) / pillarOrder.length;
+  const gap = 0.14;
+  const pillarLabelsSvg = [];
+
+  pillarOrder.forEach((pid, idx) => {
+    const list = grouped.get(pid) || [];
+    const start = -Math.PI / 2 + idx * sectorSpan + gap / 2;
+    const usable = sectorSpan - gap;
+    const mid = start + usable / 2;
+    list.forEach((n, i) => {
+      const frac = list.length <= 1 ? 0.5 : i / (list.length - 1);
+      const angle = start + frac * usable;
+      const x = cx + Math.cos(angle) * nodeR;
+      const y = cy + Math.sin(angle) * nodeR;
+      pos.set(n.id, { x, y, angle, pillar: pid });
+    });
+
+    const lx = cx + Math.cos(mid) * labelR;
+    const ly = cy + Math.sin(mid) * labelR;
+    const shortLabel = (pillarMeta.get(pid)?.label || pid).split('&')[0].trim();
+    const color = PILLAR_COLORS[pid] || '#A78BFA';
+    pillarLabelsSvg.push(
+      `<g data-pillar-label="${escapeHtml(pid)}">` +
+        `<circle cx="${(lx - 35).toFixed(1)}" cy="${(ly - 6).toFixed(1)}" r="3.5" fill="${color}" />` +
+        `<text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" class="topo-pillar-label">${escapeHtml(pid)} (${list.length})</text>` +
+        `<text x="${lx.toFixed(1)}" y="${(ly + 11).toFixed(1)}" class="topo-pillar-sub">${escapeHtml(shortLabel)}</text>` +
+      `</g>`
+    );
+  });
+
+  const relOrder = { synergizes_with: 0, evolved_from: 1, requires: 2, conflicts_with: 3 };
+  const sortedEdges = [...edges].sort((a, b) => (relOrder[a.relation] ?? 9) - (relOrder[b.relation] ?? 9));
+  const edgePathsSvg = [];
+  for (const e of sortedEdges) {
+    const a = pos.get(e.source);
+    const b = pos.get(e.target);
+    if (!a || !b) continue;
+    const pull = a.pillar === b.pillar ? 0.62 : 0.24;
+    const mx = cx + ((a.x + b.x) / 2 - cx) * pull;
+    const my = cy + ((a.y + b.y) / 2 - cy) * pull;
+    edgePathsSvg.push(
+      `<path class="topo-edge topo-edge-${escapeHtml(e.relation)}" data-src="${escapeHtml(e.source)}" data-dst="${escapeHtml(e.target)}" data-rel="${escapeHtml(e.relation)}" d="M${a.x.toFixed(1)},${a.y.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}" />`
+    );
+  }
+
+  const nodeCirclesSvg = [];
+  for (const n of nodes) {
+    const p = pos.get(n.id);
+    if (!p) continue;
+    const deg = degree.get(n.id) || 0;
+    const radius = Math.min(8.5, Math.max(4.4, 3.8 + deg * 0.25));
+    const color = PILLAR_COLORS[n.pillar] || '#A78BFA';
+    const selectedCls = state.selectedStack.has(n.id) ? ' selected' : '';
+    nodeCirclesSvg.push(
+      `<g class="topo-node${selectedCls}" data-node-id="${escapeHtml(n.id)}" data-pillar="${escapeHtml(n.pillar)}" tabindex="0" role="button" aria-label="${escapeHtml(n.title)} (${escapeHtml(n.pillar)})">` +
+        `<title>${escapeHtml(n.id)}: ${escapeHtml(n.title)} (${deg} edges)</title>` +
+        `<circle class="node-halo" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(radius + 3.6).toFixed(1)}" />` +
+        `<circle class="node-dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${radius.toFixed(1)}" fill="${color}" />` +
+      `</g>`
+    );
+  }
+
+  stage.innerHTML = `
+    <svg class="topo-svg" viewBox="0 0 840 620" role="img" aria-label="Radial lite-graph topology of ${nodes.length} techniques and ${edges.length} typed edges across 6 pillars">
+      <circle class="topo-ring" cx="${cx}" cy="${cy}" r="244" />
+      <circle class="topo-ring" cx="${cx}" cy="${cy}" r="${nodeR}" />
+      <circle class="topo-ring" cx="${cx}" cy="${cy}" r="142" stroke-dasharray="3 5" />
+      <g class="topo-edges">${edgePathsSvg.join('')}</g>
+      <circle class="topo-ring-core" cx="${cx}" cy="${cy}" r="66" />
+      <text class="topo-center-text" x="${cx}" y="${cy - 4}">${nodes.length} NODES</text>
+      <text id="topo-center-sub" class="topo-center-sub" x="${cx}" y="${cy + 13}">${edges.length} visible edges</text>
+      <g class="topo-nodes">${nodeCirclesSvg.join('')}</g>
+      <g class="topo-labels">${pillarLabelsSvg.join('')}</g>
+    </svg>
+  `;
+
+  for (const nodeEl of stage.querySelectorAll('.topo-node[data-node-id]')) {
+    const id = nodeEl.getAttribute('data-node-id');
+    const enter = () => {
+      state.topoFocusedNode = id;
+      updateTopologyHighlight();
+    };
+    const leave = () => {
+      state.topoFocusedNode = null;
+      updateTopologyHighlight();
+    };
+    const open = () => openTechniqueDrawer(id);
+    nodeEl.addEventListener('mouseenter', enter);
+    nodeEl.addEventListener('mouseleave', leave);
+    nodeEl.addEventListener('focus', enter);
+    nodeEl.addEventListener('blur', leave);
+    nodeEl.addEventListener('click', open);
+    nodeEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        open();
+      }
+    });
+  }
+
+  for (const lbl of stage.querySelectorAll('[data-pillar-label]')) {
+    lbl.addEventListener('click', () => {
+      const pid = lbl.getAttribute('data-pillar-label');
+      state.topoPillar = state.topoPillar === pid ? 'ALL' : pid;
+      state.topoFocusedNode = null;
+      if (pillarBar) {
+        for (const b of pillarBar.querySelectorAll('[data-topo-pillar]')) {
+          b.classList.toggle('active', b.getAttribute('data-topo-pillar') === state.topoPillar);
+        }
+      }
+      updateTopologyHighlight();
+    });
+  }
+
+  updateTopologyHighlight();
 }
 
 async function runStackCheck() {
@@ -715,7 +1020,7 @@ async function bootstrap() {
   initTheme();
   wireNavigation();
 
-  const [manifest, taxonomy, searchRes, recipesRes, playbooksRes, problemsRes, labsRes, sourcesRes] = await Promise.all([
+  const [manifest, taxonomy, searchRes, recipesRes, playbooksRes, problemsRes, labsRes, sourcesRes, graphDoc] = await Promise.all([
     fetch('/api/v1/manifest.json').then((r) => r.json()),
     fetch('/api/v1/taxonomy').then((r) => r.json()),
     fetch('/api/v1/search?limit=200').then((r) => r.json()),
@@ -723,7 +1028,8 @@ async function bootstrap() {
     fetch('/api/v1/playbooks').then((r) => r.json()),
     fetch('/api/v1/open-problems').then((r) => r.json()),
     fetch('/api/v1/labs').then((r) => r.json()),
-    fetch('/api/v1/sources.json').then((r) => r.json())
+    fetch('/api/v1/sources.json').then((r) => r.json()),
+    fetch('/api/v1/graph.json').then((r) => r.json())
   ]);
 
   state.manifest = manifest;
@@ -734,11 +1040,13 @@ async function bootstrap() {
   state.openProblems = problemsRes.open_problems || [];
   state.labs = labsRes.labs || [];
   state.sources = sourcesRes.sources || [];
+  state.graph = graphDoc;
 
   renderMetaBar();
   populateSelects();
   renderTechniques(state.techniques, searchRes.total || state.techniques.length);
   renderStackPicker();
+  renderTopology();
   renderRecipes();
   renderLabs();
   renderPlaybooks();

@@ -227,6 +227,20 @@ describe('SQLite FTS5 vs MemoryStore parity & CLI', () => {
         memory.diffRecipes('metaventions-boundarycore-mlock-stack', 'frontier-alpha-quant-harness')
       );
       assert.equal(verifyManifestSeal(sqlite.getManifest()).valid, true);
+      assert.equal(sqlite.getManifest().signed_payload.version, '0.2.0');
+      assert.equal(sqlite.getManifest().signed_payload.base_url, 'https://index.metaventionsai.com');
+
+      // All 10/10 recipes must pass checkStack cleanly with zero conflicts and zero missing requirements.
+      const recipes = sqlite.listRecipes();
+      assert.equal(recipes.length, 10);
+      for (const recipe of recipes) {
+        const scSqlite = sqlite.checkStack(recipe.techniques);
+        const scMemory = memory.checkStack(recipe.techniques);
+        assert.deepEqual(scSqlite, scMemory, `Store mismatch on recipe ${recipe.id}`);
+        assert.equal(scSqlite.status, 'clean', `Recipe ${recipe.id} expected clean, got ${scSqlite.status}: ${JSON.stringify({ conflicts: scSqlite.conflicts, missing: scSqlite.missing_requirements })}`);
+        assert.equal(scSqlite.conflicts.length, 0);
+        assert.equal(scSqlite.missing_requirements.length, 0);
+      }
     } finally {
       sqlite.close();
       memory.close();
@@ -350,12 +364,79 @@ describe('HTTP REST API, Scalar /docs/, and Remote Streamable HTTP MCP', () => {
     }
   });
 
-  it('handles direct handleMcpRequest errors cleanly', () => {
+  it('handles direct handleMcpRequest errors, query alias, and strict schema validation', () => {
     const store = MemoryStore.fromFile(path.join(ROOT_DIR, 'dist', 'bundle.json'));
     const badTool = handleMcpRequest(store, { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'nope' } });
     assert.equal(badTool.error.code, -32602);
     const badRes = handleMcpRequest(store, { jsonrpc: '2.0', id: 10, method: 'resources/read', params: { uri: 'harness://nope' } });
     assert.equal(badRes.error.code, -32002);
+
+    // query alias matches q for search_techniques
+    const byQ = handleMcpRequest(store, {
+      jsonrpc: '2.0',
+      id: 11,
+      method: 'tools/call',
+      params: { name: 'search_techniques', arguments: { q: 'livelock' } }
+    });
+    const byQuery = handleMcpRequest(store, {
+      jsonrpc: '2.0',
+      id: 12,
+      method: 'tools/call',
+      params: { name: 'search_techniques', arguments: { query: 'livelock' } }
+    });
+    const parsedQ = JSON.parse(byQ.result.content[0].text);
+    const parsedQuery = JSON.parse(byQuery.result.content[0].text);
+    assert.equal(parsedQuery.total, 12);
+    assert.deepEqual(parsedQuery, parsedQ);
+
+    // Strict additionalProperties: false enforcement across MCP tools
+    const bogusSearch = handleMcpRequest(store, {
+      jsonrpc: '2.0',
+      id: 13,
+      method: 'tools/call',
+      params: { name: 'search_techniques', arguments: { bogus_param: 1 } }
+    });
+    assert.equal(bogusSearch.error.code, -32602);
+
+    const bogusManifest = handleMcpRequest(store, {
+      jsonrpc: '2.0',
+      id: 14,
+      method: 'tools/call',
+      params: { name: 'get_manifest', arguments: { extra: true } }
+    });
+    assert.equal(bogusManifest.error.code, -32602);
+
+    const bogusStack = handleMcpRequest(store, {
+      jsonrpc: '2.0',
+      id: 15,
+      method: 'tools/call',
+      params: { name: 'check_stack', arguments: { ids: ['p5-darwin-immune-v050'], unknown_flag: true } }
+    });
+    assert.equal(bogusStack.error.code, -32602);
+
+    const badType = handleMcpRequest(store, {
+      jsonrpc: '2.0',
+      id: 16,
+      method: 'tools/call',
+      params: { name: 'search_techniques', arguments: { limit: '10' } }
+    });
+    assert.equal(badType.error.code, -32602);
+
+    const badArgsShape = handleMcpRequest(store, {
+      jsonrpc: '2.0',
+      id: 17,
+      method: 'tools/call',
+      params: { name: 'list_recipes', arguments: ['not-an-object'] }
+    });
+    assert.equal(badArgsShape.error.code, -32602);
+
+    const missingReq = handleMcpRequest(store, {
+      jsonrpc: '2.0',
+      id: 18,
+      method: 'tools/call',
+      params: { name: 'get_technique', arguments: {} }
+    });
+    assert.equal(missingReq.error.code, -32602);
   });
 
   it('verifies the Ed25519 manifest seal via WebCrypto (browser parity)', async () => {

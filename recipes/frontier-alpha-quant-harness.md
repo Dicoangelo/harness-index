@@ -13,6 +13,7 @@ summary: "Paper-trading quantitative research pipeline combining 76+ factors, CV
 techniques:
   - "p5-frontier-alpha-v200"
   - "p5-benjamini-hochberg-fdr"
+  - "p5-roy-vetterli-effective-rank"
   - "p5-darwin-immune-v050"
   - "p5-beyond-pooled-auc"
   - "p4-epistemic-sybil-resistance"

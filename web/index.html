@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>harness-index | Model-7 Agent Harness, Safety &amp; Provenance Workbench</title>
   <meta name="description" content="Zero-dependency Model-7 agent harness, compaction, oversight, formal verification, spectral eval, and Ed25519 provenance index." />
+  <link rel="canonical" href="https://index.metaventionsai.com/" />
   <meta name="theme-color" content="#05070D" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -32,7 +33,7 @@
             <button type="button" class="copy-tab" data-copy-mode="verify" role="tab" aria-selected="false">Verify Seal</button>
           </div>
           <div class="copy-row">
-            <code id="copy-value" class="copy-value">https://harness-index-beige.vercel.app/mcp</code>
+            <code id="copy-value" class="copy-value">https://index.metaventionsai.com/mcp</code>
             <button type="button" id="copy-btn" class="copy-btn">Copy</button>
           </div>
         </div>
@@ -44,7 +45,7 @@
     </div>
 
     <div class="meta-bar" id="meta-bar" role="status" aria-live="polite">
-      <span class="meta-chip" id="meta-rev">REV 0.1.0</span>
+      <span class="meta-chip" id="meta-rev">REV 0.2.0</span>
       <span class="meta-sep">|</span>
       <span class="meta-chip" id="meta-techniques">TECHNIQUES --</span>
       <span class="meta-sep">|</span>
@@ -138,6 +139,22 @@
         <h2>Lite-Graph Stack Compatibility Check</h2>
         <p>Select techniques to evaluate <code>conflicts_with</code>, missing <code>requires</code> prerequisites, and <code>synergizes_with</code> edges live.</p>
       </div>
+      <details id="topology-card" class="topology-card" open>
+        <summary class="topology-summary">
+          <span class="topology-summary-text">
+            <span id="topology-title">Lite-Graph Topology (70 Nodes | 331 Edges)</span>
+            <span class="topology-hint">Interactive radial view (click node to inspect)</span>
+          </span>
+        </summary>
+        <div class="topology-body">
+          <div class="topology-toolbar">
+            <div class="topology-filters" id="topo-pillar-filters" role="group" aria-label="Filter topology by pillar"></div>
+            <div class="topology-legend" id="topo-edge-filters" role="group" aria-label="Toggle edge relations"></div>
+          </div>
+          <div id="topo-readout" class="topo-readout muted-mono">Hover or focus any node to highlight incident edges. Click a node to open its detail drawer.</div>
+          <div class="topology-stage" id="topo-stage"></div>
+        </div>
+      </details>
       <div class="stack-toolbar">
         <button type="button" id="run-stack-check" class="primary-btn">Run Stack Check</button>
         <button type="button" id="clear-stack-check" class="ghost-btn">Clear Selection</button>
@@ -246,8 +263,17 @@
   </aside>
 
   <footer class="footer">
+    <nav class="ecosystem-strip" aria-label="Metaventions AI ecosystem">
+      <span class="eco-label">ECOSYSTEM</span>
+      <a href="https://www.metaventionsai.com/" target="_blank" rel="noopener noreferrer">METAVENTIONSAI.COM</a>
+      <a href="https://hq.metaventionsai.com/" target="_blank" rel="noopener noreferrer">HQ</a>
+      <a href="https://hq.metaventionsai.com/audit" target="_blank" rel="noopener noreferrer">AUDITOR</a>
+      <a href="https://horizon.metaventionsai.com/" target="_blank" rel="noopener noreferrer">HORIZON</a>
+      <a href="https://frontier-alpha.metaventionsai.com/boundary" target="_blank" rel="noopener noreferrer">FRONTIER ALPHA</a>
+      <a href="https://github.com/Dicoangelo/harness-index" target="_blank" rel="noopener noreferrer">GITHUB</a>
+    </nav>
     <div class="footer-inner">
-      <span>harness-index | Zero-dependency Node 22 ESM | Ed25519 + ML-DSA-65 reserved</span>
+      <span>harness-index v0.2.0 | Zero-dependency Node 22 ESM | Ed25519 + ML-DSA-65 reserved</span>
       <span>Seal scope: proves byte commitment only; verify external sources independently.</span>
     </div>
   </footer>

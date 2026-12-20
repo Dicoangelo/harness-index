@@ -8,10 +8,9 @@ horizon_regime: "multi-day-autonomous"
 evidence_tier: "T1"
 lab_id: "mit-berkeley-academia"
 repo_url: "https://arxiv.org/abs/2612.19882"
-summary: "Combines formal action governance, Lean/CUDA verifier harnesses, early evolving-state code verification, capability sandboxing, and tamper-resistant external trace receipts."
+summary: "Combines formal action governance, Lean/CUDA verifier harnesses, capability sandboxing, and tamper-resistant external trace receipts while excluding probabilistic code-state scoring."
 techniques:
   - "p3-ai-agent-gov-formal-verif"
-  - "p3-codeverifier-evolving-states"
   - "p3-formalecon-lean-multiagent"
   - "p3-cuverflo-verified-cuda"
   - "p3-camel-prompt-injection-design"
@@ -26,15 +25,15 @@ avoid_symptoms:
   - "intent-lineage-drift"
 updated: "2026-12-20"
 observations:
-  - claim: "CuVerFlo, FormalEcon, and CodeVerifier replace fragile unit-test proxies with formal proof assistants and intermediate state verification."
-    metric: "Verified Lean/Rust CUDA harnesses (2612.23709, 2612.29125, 2612.29253)"
+  - claim: "CuVerFlo and FormalEcon replace fragile unit-test proxies with formal proof assistants and machine-checked verification loops."
+    metric: "Verified Lean/Rust CUDA harnesses (2612.23709, 2612.29125)"
     source_url: "https://arxiv.org/abs/2612.29125"
     locator: "Abstract"
 ---
 
 ## Architecture Notes
 
-Route edits through LSP-indexed navigation (`p6-swelsp-symbol-indexed`), score intermediate diffs with `p3-codeverifier-evolving-states`, enforce policy preconditions via `p3-ai-agent-gov-formal-verif`, and require Lean or Rust/CUDA formal sign-off inside isolated capability sandboxes while shipping append-only receipts outside the agent container.
+Route edits through LSP-indexed navigation (`p6-swelsp-symbol-indexed`), enforce policy preconditions via `p3-ai-agent-gov-formal-verif`, and require Lean or Rust/CUDA formal sign-off inside isolated capability sandboxes while shipping append-only receipts outside the agent container. Probabilistic state scorers such as `p3-codeverifier-evolving-states` are intentionally omitted because they conflict with machine-checked Verus and Lean proof obligations.
 
 ## Deployment Checklist
 

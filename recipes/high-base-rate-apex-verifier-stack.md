@@ -16,6 +16,7 @@ techniques:
   - "p5-gradient-geometry-reward-hacking"
   - "p5-verifier-truth-gap"
   - "p6-onus-guilty-until-proven"
+  - "p3-snyk-agent-scan"
   - "p6-verified-experience-shared-skills"
   - "p5-benjamini-hochberg-fdr"
 tradeoffs:

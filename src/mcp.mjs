@@ -25,6 +25,7 @@ export const MCP_TOOLS = [
       type: 'object',
       properties: {
         q: { type: 'string', description: 'Full-text query' },
+        query: { type: 'string', description: 'Alias for q (full-text query)' },
         pillar: { type: 'string', description: 'P1..P6' },
         category: { type: 'string' },
         horizon_regime: { type: 'string' },
@@ -167,14 +168,73 @@ function toolResult(data, isError = false) {
   };
 }
 
+const TOOL_BY_NAME = new Map(MCP_TOOLS.map((tool) => [tool.name, tool]));
+
+function validateToolArguments(toolDef, args) {
+  if (args === null || typeof args !== 'object' || Array.isArray(args)) {
+    return `Invalid params for ${toolDef.name}: arguments must be an object`;
+  }
+  const schema = toolDef.inputSchema || {};
+  const properties = schema.properties || {};
+  if (schema.additionalProperties === false) {
+    const unknown = Object.keys(args).filter((key) => !Object.prototype.hasOwnProperty.call(properties, key));
+    if (unknown.length > 0) {
+      return `Invalid params for ${toolDef.name}: unexpected parameter(s): ${unknown.join(', ')}`;
+    }
+  }
+  for (const reqKey of schema.required || []) {
+    if (!Object.prototype.hasOwnProperty.call(args, reqKey) || args[reqKey] === undefined || args[reqKey] === null) {
+      return `Invalid params for ${toolDef.name}: missing required parameter "${reqKey}"`;
+    }
+  }
+  for (const [key, value] of Object.entries(args)) {
+    if (value === undefined) continue;
+    const prop = properties[key];
+    if (!prop) continue;
+    if (prop.type === 'string' && typeof value !== 'string') {
+      return `Invalid params for ${toolDef.name}: parameter "${key}" must be a string`;
+    }
+    if (prop.type === 'boolean' && typeof value !== 'boolean') {
+      return `Invalid params for ${toolDef.name}: parameter "${key}" must be a boolean`;
+    }
+    if (prop.type === 'integer') {
+      if (!Number.isInteger(value)) {
+        return `Invalid params for ${toolDef.name}: parameter "${key}" must be an integer`;
+      }
+      if (typeof prop.minimum === 'number' && value < prop.minimum) {
+        return `Invalid params for ${toolDef.name}: parameter "${key}" must be >= ${prop.minimum}`;
+      }
+      if (typeof prop.maximum === 'number' && value > prop.maximum) {
+        return `Invalid params for ${toolDef.name}: parameter "${key}" must be <= ${prop.maximum}`;
+      }
+    }
+    if (prop.type === 'array') {
+      if (!Array.isArray(value)) {
+        return `Invalid params for ${toolDef.name}: parameter "${key}" must be an array`;
+      }
+      if (typeof prop.minItems === 'number' && value.length < prop.minItems) {
+        return `Invalid params for ${toolDef.name}: parameter "${key}" must contain at least ${prop.minItems} item(s)`;
+      }
+      if (prop.items?.type === 'string' && value.some((item) => typeof item !== 'string')) {
+        return `Invalid params for ${toolDef.name}: parameter "${key}" items must be strings`;
+      }
+    }
+  }
+  return null;
+}
+
 function callTool(store, name, args = {}) {
   switch (name) {
     case 'get_manifest':
       return toolResult(store.getManifest());
     case 'verify_manifest_seal':
       return toolResult(store.verifySeal());
-    case 'search_techniques':
-      return toolResult(store.searchTechniques(args));
+    case 'search_techniques': {
+      const { query, ...rest } = args;
+      const mergedQ = rest.q || query;
+      const searchFilters = mergedQ ? { ...rest, q: mergedQ } : rest;
+      return toolResult(store.searchTechniques(searchFilters));
+    }
     case 'get_technique': {
       if (!args.id) return toolResult({ error: 'Missing required argument: id' }, true);
       const t = store.getTechnique(args.id);
@@ -295,7 +355,7 @@ export function handleMcpRequest(store, message) {
         },
         serverInfo: {
           name: 'harness-index',
-          version: manifest?.signed_payload?.version || '0.1.0'
+          version: manifest?.signed_payload?.version || '0.2.0'
         },
         instructions: 'Read-only Model-7 agent harness index. Use search_techniques, check_stack, diagnose_symptom, diff_recipes, and verify_manifest_seal.'
       }
@@ -312,15 +372,24 @@ export function handleMcpRequest(store, message) {
 
   if (method === 'tools/call') {
     const toolName = params?.name;
-    const toolArgs = params?.arguments || {};
-    const out = callTool(store, toolName, toolArgs);
-    if (out === null) {
+    const toolDef = TOOL_BY_NAME.get(toolName);
+    if (!toolDef) {
       return {
         jsonrpc: '2.0',
         id,
         error: { code: -32602, message: `Unknown tool: ${toolName}` }
       };
     }
+    const toolArgs = params?.arguments === undefined ? {} : params.arguments;
+    const validationError = validateToolArguments(toolDef, toolArgs);
+    if (validationError) {
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32602, message: validationError }
+      };
+    }
+    const out = callTool(store, toolName, toolArgs);
     return { jsonrpc: '2.0', id, result: out };
   }
 

@@ -244,7 +244,7 @@ function buildAgentsPlaybook({ version, counts, baseUrl }) {
     '## 14 Read-Only MCP Tools',
     '1. `get_manifest`: return signed manifest summary, counts, and seal metadata',
     '2. `verify_manifest_seal`: recompute RFC 8785 JCS, Merkle root, and Ed25519 signature',
-    '3. `search_techniques`: filter by `q`, `pillar`, `category`, `horizon_regime`, `evidence_tier`, `verdict`, `symptom`, `has_proof`',
+    '3. `search_techniques`: filter by `q` (alias `query`), `pillar`, `category`, `horizon_regime`, `evidence_tier`, `verdict`, `symptom`, `has_proof`, `limit`',
     '4. `get_technique`: fetch full technique markdown record, observations, and typed neighbors',
     '5. `check_stack`: check a list of technique IDs for conflicts, missing prerequisites, and synergies',
     '6. `trace_lineage`: trace directed `evolved_from`, `requires`, `synergizes_with`, and `conflicts_with` paths',
@@ -414,7 +414,7 @@ function copyDirRecursive(src, dst) {
   }
 }
 
-export function buildIndex(rootDir, { baseUrl = 'https://harness-index-beige.vercel.app' } = {}) {
+export function buildIndex(rootDir, { baseUrl = 'https://index.metaventionsai.com' } = {}) {
   const validation = validateCorpus(rootDir);
   if (!validation.ok) {
     const msg = `Cannot build invalid corpus (${validation.errors.length} errors):\n${validation.errors.map((e) => `  - ${e}`).join('\n')}`;
@@ -423,7 +423,7 @@ export function buildIndex(rootDir, { baseUrl = 'https://harness-index-beige.ver
 
   const { taxonomy, corpus } = validation;
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
-  const version = String(pkg.version || taxonomy.version || '0.1.0');
+  const version = String(pkg.version || taxonomy.version || '0.2.0');
 
   const techniques = corpus.techniques.map(normalizeTechnique).sort((a, b) => a.id.localeCompare(b.id));
   const recipes = corpus.recipes.map(normalizeRecipe).sort((a, b) => a.id.localeCompare(b.id));

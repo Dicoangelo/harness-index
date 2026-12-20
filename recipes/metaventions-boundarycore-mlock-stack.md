@@ -17,6 +17,7 @@ techniques:
   - "p3-ietf-rfc8785-jcs"
   - "p3-ietf-rfc8032-ed25519"
   - "p3-hq-zero-upload-auditor"
+  - "p5-roy-vetterli-effective-rank"
   - "p5-darwin-immune-v050"
   - "p6-horizon-issues-003-009"
 tradeoffs:

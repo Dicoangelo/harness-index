@@ -13,6 +13,8 @@ techniques:
   - "p5-deep-ttt-silent-collapse"
   - "p5-geometric-decomposition-latent"
   - "p5-roy-vetterli-effective-rank"
+  - "p3-ietf-rfc8032-ed25519"
+  - "p3-ietf-rfc8785-jcs"
   - "p5-darwin-immune-v050"
   - "p5-shumailov-model-collapse-nature"
   - "p1-proxiima-fapg-memory"

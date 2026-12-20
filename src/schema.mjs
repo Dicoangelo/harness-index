@@ -135,7 +135,7 @@ export function loadTaxonomy(rootDir) {
 
   return {
     raw: data,
-    version: String(data.version || '0.1.0'),
+    version: String(data.version || '0.2.0'),
     name: String(data.name || 'harness-index'),
     pillars: data.pillars || [],
     categories,

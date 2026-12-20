@@ -1,6 +1,6 @@
 # Primary Sources Bibliography
 
-Generated automatically from `harness-index` v0.1.0. Every observation across techniques, recipes, playbooks, open problems, and lab dossiers requires a canonical `https://` source URL and an exact locator.
+Generated automatically from `harness-index` v0.2.0. Every observation across techniques, recipes, playbooks, open problems, and lab dossiers requires a canonical `https://` source URL and an exact locator.
 
 Total unique sources: **72**
 
