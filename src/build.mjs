@@ -423,7 +423,7 @@ export function buildIndex(rootDir, { baseUrl = 'https://index.metaventionsai.co
 
   const { taxonomy, corpus } = validation;
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
-  const version = String(pkg.version || taxonomy.version || '0.2.0');
+  const version = String(pkg.version || taxonomy.version || '0.2.1');
 
   const techniques = corpus.techniques.map(normalizeTechnique).sort((a, b) => a.id.localeCompare(b.id));
   const recipes = corpus.recipes.map(normalizeRecipe).sort((a, b) => a.id.localeCompare(b.id));

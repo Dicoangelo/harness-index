@@ -39,6 +39,7 @@ edges:
     - "p1-prefix-cache-thrashing"
     - "p1-keel-slm-harness"
     - "p3-hq-zero-upload-auditor"
+    - "p6-empirical-harness-tax-telemetry"
   conflicts_with: []
   evolved_from:
     - "p6-anthropic-managed-agents"

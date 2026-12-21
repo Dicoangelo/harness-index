@@ -227,8 +227,18 @@ describe('SQLite FTS5 vs MemoryStore parity & CLI', () => {
         memory.diffRecipes('metaventions-boundarycore-mlock-stack', 'frontier-alpha-quant-harness')
       );
       assert.equal(verifyManifestSeal(sqlite.getManifest()).valid, true);
-      assert.equal(sqlite.getManifest().signed_payload.version, '0.2.0');
+      assert.equal(sqlite.getManifest().signed_payload.version, '0.2.1');
       assert.equal(sqlite.getManifest().signed_payload.base_url, 'https://index.metaventionsai.com');
+      assert.equal(sqlite.getGraph().nodes.length, 72);
+      assert.equal(sqlite.getGraph().edges.length, 358);
+      assert.equal(sqlite.listPlaybooks().length, 11);
+      assert.deepEqual(
+        sqlite.diagnoseSymptom('pre-trust-hook-poisoning'),
+        memory.diagnoseSymptom('pre-trust-hook-poisoning')
+      );
+      assert.equal(sqlite.diagnoseSymptom('pre-trust-hook-poisoning').playbooks.length, 1);
+      assert.ok(sqlite.getTechnique('p3-ai-hulud-pre-trust-hook-firewall'));
+      assert.ok(sqlite.getTechnique('p6-empirical-harness-tax-telemetry'));
 
       // All 10/10 recipes must pass checkStack cleanly with zero conflicts and zero missing requirements.
       const recipes = sqlite.listRecipes();
@@ -386,7 +396,7 @@ describe('HTTP REST API, Scalar /docs/, and Remote Streamable HTTP MCP', () => {
     });
     const parsedQ = JSON.parse(byQ.result.content[0].text);
     const parsedQuery = JSON.parse(byQuery.result.content[0].text);
-    assert.equal(parsedQuery.total, 12);
+    assert.equal(parsedQuery.total, 13);
     assert.deepEqual(parsedQuery, parsedQ);
 
     // Strict additionalProperties: false enforcement across MCP tools

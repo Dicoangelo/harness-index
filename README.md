@@ -4,18 +4,18 @@
 
 Built strictly on Node.js 22+ built-ins (`node:sqlite`, `node:crypto`, `node:http`, `node:test`, `node:fs`). Zero runtime packages. Zero dev packages.
 
-| Metric | Verified Value (`v0.2.0`) |
+| Metric | Verified Value (`v0.2.1`) |
 | --- | --- |
-| Primary-source techniques | **70** across **6** pillars and **18** categories |
-| Typed lite-graph edges | **331** (`250` `synergizes_with`, `30` `evolved_from`, `26` `conflicts_with`, `25` `requires`) |
+| Primary-source techniques | **72** across **6** pillars and **18** categories |
+| Typed lite-graph edges | **358** (`271` `synergizes_with`, `33` `evolved_from`, `28` `requires`, `26` `conflicts_with`) |
 | Composed harness recipes | **10** end-to-end stacks (**10/10** `check_stack` clean; `3` with executable `proof_cmd`) |
-| Symptom failure playbooks | **10** Model-7 diagnostic guides |
+| Symptom failure playbooks | **11** Model-7 diagnostic guides |
 | Frontier open problems | **12** active bottlenecks (`2` per pillar) |
 | Lab and collective dossiers | **10** frontier labs, academic groups, independent researchers, and Metaventions AI |
-| Live-verified citations | **72 / 72** (`50 / 50` arXiv API batch + `22 / 22` HTTP HEAD/GET) |
-| Evidence tiers | `T1`: **36**, `T2`: **25**, `T3`: **9** |
-| Model-7 verdicts | `necessary-at-frontier`: **29**, `scales-up`: **25**, `regime-dependent`: **11**, `open-research`: **3**, `fails-at-model-7`: **2** |
-| Executable proof hooks | **8** technique `proof_cmd` hooks + **3** recipe `proof_cmd` hooks |
+| Live-verified citations | **75 / 75** (`50 / 50` arXiv API batch + `25 / 25` HTTP HEAD/GET) |
+| Evidence tiers | `T1`: **36**, `T2`: **26**, `T3`: **10** |
+| Model-7 verdicts | `necessary-at-frontier`: **31**, `scales-up`: **25**, `regime-dependent`: **11**, `open-research`: **3**, `fails-at-model-7`: **2** |
+| Executable proof hooks | **9** technique `proof_cmd` hooks + **3** recipe `proof_cmd` hooks |
 | Runtime npm dependencies | **0** (`dependencies: {}`, `devDependencies: {}`) |
 
 ## The Third Open Pillar
@@ -37,6 +37,7 @@ Static Markdown catalogs stop at reading and search. `harness-index` adds two en
    - `p5-frontier-alpha-v200`: [`Frontier Alpha v2.0.0`](https://github.com/Dicoangelo/frontier-alpha/releases/tag/v2.0.0) release verification hook
    - `p3-hq-zero-upload-auditor`: [`hq.metaventionsai.com/audit`](https://hq.metaventionsai.com/audit) CSP zero-upload header verification
    - `p6-horizon-issues-003-009`: [`horizon.metaventionsai.com`](https://horizon.metaventionsai.com/) live sitemap issue check
+   - `p3-ai-hulud-pre-trust-hook-firewall`: [`mlock-lease v0.3.1`](https://github.com/Dicoangelo/meta-vengine/releases/tag/mlock-lease-v0.3.1) `mlock scan-repo` pre-trust receipt verifier + AIR Research Lab Dec 10, 2026 disclosure
    - `p6-researchgravity-harness`: [`Dicoangelo/ResearchGravity`](https://github.com/Dicoangelo/ResearchGravity) repository provenance check
 
 ## Live Agent Interfaces
@@ -50,8 +51,8 @@ Static Markdown catalogs stop at reading and search. `harness-index` adds two en
 | `llms.txt` | `https://index.metaventionsai.com/llms.txt` | Concise discovery manifest |
 | Signed Manifest | `https://index.metaventionsai.com/api/v1/manifest.json` | Ed25519 + JCS + RFC 6962 Merkle root seal |
 | Full Corpus JSONL | `https://index.metaventionsai.com/api/v1/index.jsonl` | Streaming record feed |
-| Typed Lite-Graph | `https://index.metaventionsai.com/api/v1/graph.json` | `70` technique nodes, `331` typed edges |
-| Verified Sources | `https://index.metaventionsai.com/api/v1/sources.json` | `72` canonical `https://` citations (`50` arXiv, `22` web) |
+| Typed Lite-Graph | `https://index.metaventionsai.com/api/v1/graph.json` | `72` technique nodes, `358` typed edges |
+| Verified Sources | `https://index.metaventionsai.com/api/v1/sources.json` | `75` canonical `https://` citations (`50` arXiv, `25` web) |
 | OpenAPI 3.1 Spec | `https://index.metaventionsai.com/api/v1/openapi.json` | Full REST contract |
 
 ### Connect via MCP
@@ -78,10 +79,10 @@ npm run mcp
 | --- | --- | --- | ---: |
 | `P1` | Compaction & Memory | `context-compaction` (`4`), `virtual-memory-paging` (`4`), `livelock-defenses` (`2`) | **10** |
 | `P2` | Oversight & Safety | `post-linguistic-oversight` (`6`), `sandbagging-sabotage` (`3`), `control-auditing-games` (`3`) | **12** |
-| `P3` | Verification & Provenance | `formal-verification` (`4`), `execution-sandboxes` (`5`), `cryptographic-provenance` (`5`) | **14** |
+| `P3` | Verification & Provenance | `formal-verification` (`4`), `execution-sandboxes` (`6`), `cryptographic-provenance` (`5`) | **15** |
 | `P4` | Multi-Agent Governance | `intent-lineage` (`2`), `self-governance-debate` (`2`), `collusion-defenses` (`5`) | **9** |
 | `P5` | Spectral Geometry & Eval | `spectral-collapse` (`5`), `anti-circular-eval` (`6`), `calibration-oracles` (`2`) | **13** |
-| `P6` | Harness Infrastructure | `managed-agent-runtimes` (`4`), `self-evolving-skills` (`6`), `deterministic-offload` (`2`) | **12** |
+| `P6` | Harness Infrastructure | `managed-agent-runtimes` (`5`), `self-evolving-skills` (`6`), `deterministic-offload` (`2`) | **13** |
 
 ## Quickstart & CLI
 
@@ -95,7 +96,7 @@ npm run check          # Validate taxonomy, YAML frontmatter, graph invariants, 
 npm run build          # Build dist/ (SQLite FTS5, bundle.json, API v1, signed manifest, web/)
 npm test               # Run node:test suite (schema, tamper rejection, store parity, REST, MCP, CLI)
 npm run verify         # Verify Ed25519 signature, JCS hash, Merkle root, artifacts, and corpus files
-npm run verify:sources # Re-check all 72 citations live via arXiv API batch + HTTP HEAD/GET
+npm run verify:sources # Re-check all 75 citations live via arXiv API batch + HTTP HEAD/GET
 npm run serve          # Serve locally at http://127.0.0.1:4321
 npm run mcp            # Start MCP server over stdio
 ```
@@ -138,7 +139,7 @@ Repository layout:
 - `open-problems/<id>.md` ([templates/open-problem.md](templates/open-problem.md))
 - `labs/<id>.md` ([templates/lab.md](templates/lab.md))
 - `taxonomy.yaml`: Locked enums for pillars, categories, evidence tiers, verdicts, horizon regimes, axes, symptoms, and edge relations
-- `SOURCES.md`: Generated citation index across all `72` verified sources
+- `SOURCES.md`: Generated citation index across all `75` verified sources
 
 ## License & Attribution
 

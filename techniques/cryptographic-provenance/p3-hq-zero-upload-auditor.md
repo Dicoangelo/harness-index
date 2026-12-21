@@ -35,9 +35,11 @@ edges:
     - p3-ietf-rfc8785-jcs
     - p1-meta-vengine-mlock-lease
     - p3-agents-tamper-own-traces
+    - p3-ai-hulud-pre-trust-hook-firewall
     - p5-darwin-immune-v050
     - p5-frontier-alpha-v200
     - p6-horizon-issues-003-009
+    - p6-empirical-harness-tax-telemetry
   conflicts_with: []
   evolved_from: []
 labs:

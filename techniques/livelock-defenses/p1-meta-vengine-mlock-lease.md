@@ -38,9 +38,11 @@ edges:
     - p1-self-induced-livelock
     - p1-proxiima-fapg-memory
     - p3-hq-zero-upload-auditor
+    - p3-ai-hulud-pre-trust-hook-firewall
     - p5-darwin-immune-v050
     - p6-perdura-runtime-keeps-state
     - p6-horizon-issues-003-009
+    - p6-empirical-harness-tax-telemetry
   conflicts_with:
     - p1-marginal-utility-gating
   evolved_from:

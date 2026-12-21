@@ -20,16 +20,18 @@ signature_artifacts:
 key_techniques:
   - "p1-meta-vengine-mlock-lease"
   - "p3-hq-zero-upload-auditor"
+  - "p3-ai-hulud-pre-trust-hook-firewall"
   - "p5-darwin-immune-v050"
   - "p5-frontier-alpha-v200"
   - "p6-researchgravity-harness"
   - "p6-horizon-issues-003-009"
+  - "p6-empirical-harness-tax-telemetry"
 recipes:
   - "metaventions-boundarycore-mlock-stack"
   - "frontier-alpha-quant-harness"
   - "zero-trust-signed-mcp-stack"
   - "spectral-ttt-stability-stack"
-updated: "2026-12-20"
+updated: "2026-12-21"
 observations:
   - claim: "Ships darwin-immune-compiler v0.5.0 with pure-stdlib Roy-Vetterli eRank, C_spec subspace contagion, RMS Spread Illusion alerts, and Ed25519-signed spectral_contagion_report.json."
     metric: "Schema boundarycore.spectral_radar.v0.1, HTTP 200 live release"

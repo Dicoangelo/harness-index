@@ -29,6 +29,7 @@ edges:
   requires: []
   synergizes_with:
     - p3-snyk-agent-scan
+    - p3-ai-hulud-pre-trust-hook-firewall
     - p3-sok-security-benchmarking
     - p3-meta-agents-rule-of-two
     - p4-covert-assistance

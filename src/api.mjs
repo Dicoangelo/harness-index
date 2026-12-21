@@ -153,7 +153,7 @@ export function createRequestHandler(store, { distApiDir = null, staticDir = nul
           name: 'harness-index-mcp',
           transport: 'streamable-http',
           protocol: 'JSON-RPC 2.0',
-          version: manifest?.signed_payload?.version || '0.2.0',
+          version: manifest?.signed_payload?.version || '0.2.1',
           tools_count: MCP_TOOLS.length,
           resources_count: MCP_RESOURCES.length,
           usage: 'POST JSON-RPC 2.0 payloads (initialize, tools/list, tools/call, resources/list, resources/read) to /mcp'
@@ -211,7 +211,7 @@ export function createRequestHandler(store, { distApiDir = null, staticDir = nul
       return sendText(res, 200, 'text/plain; charset=utf-8', store.getLlmsTxt());
     }
     if (pathname === '/docs' || pathname === '/docs/') {
-      const ver = store.getManifest()?.signed_payload?.version || '0.2.0';
+      const ver = store.getManifest()?.signed_payload?.version || '0.2.1';
       return sendText(res, 200, 'text/html; charset=utf-8', buildDocsHtml(ver));
     }
 

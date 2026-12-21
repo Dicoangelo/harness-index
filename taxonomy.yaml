@@ -1,4 +1,4 @@
-version: "0.2.0"
+version: "0.2.1"
 name: "harness-index"
 pillars:
   - id: P1
@@ -124,6 +124,8 @@ failure_symptoms:
     label: "Circular Eval Overfit"
   - id: symlink-bypass
     label: "Symlink Bypass"
+  - id: pre-trust-hook-poisoning
+    label: "Pre-Trust Hook Poisoning"
 
 edge_relations:
   - requires
