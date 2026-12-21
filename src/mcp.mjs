@@ -355,7 +355,7 @@ export function handleMcpRequest(store, message) {
         },
         serverInfo: {
           name: 'harness-index',
-          version: manifest?.signed_payload?.version || '0.2.1'
+          version: manifest?.signed_payload?.version || '0.3.0'
         },
         instructions: 'Read-only Model-7 agent harness index. Use search_techniques, check_stack, diagnose_symptom, diff_recipes, and verify_manifest_seal.'
       }

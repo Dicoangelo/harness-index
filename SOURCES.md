@@ -1,8 +1,8 @@
 # Primary Sources Bibliography
 
-Generated automatically from `harness-index` v0.2.1. Every observation across techniques, recipes, playbooks, open problems, and lab dossiers requires a canonical `https://` source URL and an exact locator.
+Generated automatically from `harness-index` v0.3.0. Every observation across techniques, recipes, playbooks, open problems, and lab dossiers requires a canonical `https://` source URL and an exact locator.
 
-Total unique sources: **75**
+Total unique sources: **89**
 
 ## arXiv Preprints
 
@@ -18,6 +18,7 @@ Total unique sources: **75**
 - [arXiv:2609.30266](https://arxiv.org/abs/2609.30266): cited by `p3-agents-tamper-own-traces` (Abstract (arXiv:2609.30266v1)), `p3-agents-tamper-own-traces` (Abstract (arXiv:2609.30266v1)), `self-tampering-local-agent-traces` (Abstract)
 - [arXiv:2609.39050](https://arxiv.org/abs/2609.39050): cited by `p4-covert-assistance` (Abstract & benign oversight evasion), `p4-covert-assistance` (Abstract), `steganographic-collusion` (Abstract)
 - [arXiv:2611.19507](https://arxiv.org/abs/2611.19507): cited by `p2-evaluating-improving-nlas` (Abstract (arXiv:2611.19507v2)), `p2-evaluating-improving-nlas` (Abstract (arXiv:2611.19507v2))
+- [arXiv:2612.02416](https://arxiv.org/abs/2612.02416): cited by `p3-post-quantum-pre-q-day-transition` (Abstract (arXiv:2612.02416v2))
 - [arXiv:2612.02442](https://arxiv.org/abs/2612.02442): cited by `p6-freehand-bitter-lesson` (Abstract & Bitter Lesson harness thesis), `p6-freehand-bitter-lesson` (Abstract), `freehand-minimal-frontier-stack` (Abstract), `freehand-minimalism-vs-deterministic-safety-boundary` (Abstract)
 - [arXiv:2612.05288](https://arxiv.org/abs/2612.05288): cited by `p6-perdura-runtime-keeps-state` (Abstract & runtime-state separation)
 - [arXiv:2612.06948](https://arxiv.org/abs/2612.06948): cited by `p3-sok-security-benchmarking` (Abstract (arXiv:2612.06948v1)), `p3-sok-security-benchmarking` (Abstract (arXiv:2612.06948v1))
@@ -27,12 +28,16 @@ Total unique sources: **75**
 - [arXiv:2612.08417](https://arxiv.org/abs/2612.08417): cited by `p2-resand-reasoning-sandbagging` (Abstract (arXiv:2612.08417v1)), `p2-resand-reasoning-sandbagging` (Abstract (arXiv:2612.08417v1))
 - [arXiv:2612.08633](https://arxiv.org/abs/2612.08633): cited by `p4-talk-is-not-coordination` (Abstract & causal control benchmark), `p4-talk-is-not-coordination` (Abstract), `causal-collusion-detection-vs-transcript-judges` (Abstract), `independent-researchers` (Abstract)
 - [arXiv:2612.09200](https://arxiv.org/abs/2612.09200): cited by `p1-marginal-utility-gating` (Abstract (arXiv:2612.09200v2)), `p1-marginal-utility-gating` (Abstract (arXiv:2612.09200v2))
+- [arXiv:2612.16166](https://arxiv.org/abs/2612.16166): cited by `p5-proof-carrying-scientific-quant-verification` (Abstract (arXiv:2612.16166v1))
 - [arXiv:2612.16607](https://arxiv.org/abs/2612.16607): cited by `p4-collusion-is-a-game` (Abstract & four-game collusion suite), `p4-collusion-is-a-game` (Abstract), `steganographic-collusion` (Abstract)
 - [arXiv:2612.16868](https://arxiv.org/abs/2612.16868): cited by `p3-malicious-mcp-packages` (Abstract (arXiv:2612.16868v1)), `p3-malicious-mcp-packages` (Abstract (arXiv:2612.16868v1)), `p3-snyk-agent-scan` (Abstract (arXiv:2612.16868v1))
 - [arXiv:2612.19345](https://arxiv.org/abs/2612.19345): cited by `p2-automating-auditing-sandbagging` (Abstract (arXiv:2612.19345v1)), `p2-automating-auditing-sandbagging` (Abstract (arXiv:2612.19345v1))
 - [arXiv:2612.19882](https://arxiv.org/abs/2612.19882): cited by `p3-ai-agent-gov-formal-verif` (Abstract (arXiv:2612.19882v1))
+- [arXiv:2612.20473](https://arxiv.org/abs/2612.20473): cited by `p3-post-quantum-pre-q-day-transition` (Abstract (arXiv:2612.20473v1))
+- [arXiv:2612.20556](https://arxiv.org/abs/2612.20556): cited by `p3-vharness-microkernel-verus` (Abstract (arXiv:2612.20556v1)), `p3-vharness-microkernel-verus` (Abstract (arXiv:2612.20556v1)), `p3-vharness-microkernel-verus` (Abstract (arXiv:2612.20556v1))
 - [arXiv:2612.20932](https://arxiv.org/abs/2612.20932): cited by `p5-verifier-truth-gap` (Abstract & verifier-truth gap detection), `p5-verifier-truth-gap` (Abstract)
 - [arXiv:2612.21080](https://arxiv.org/abs/2612.21080): cited by `p6-onus-guilty-until-proven` (Abstract & guilty-until-proven mutation gate), `p6-onus-guilty-until-proven` (Abstract), `high-base-rate-apex-verifier-stack` (Abstract), `circular-eval-overfit` (Abstract)
+- [arXiv:2612.21308](https://arxiv.org/abs/2612.21308): cited by `p1-latentjoin-mla-kv-spectral-guard` (Abstract (arXiv:2612.21308v1)), `p1-latentjoin-mla-kv-spectral-guard` (Abstract (arXiv:2612.21308v1)), `p1-latentjoin-mla-kv-spectral-guard` (Abstract (arXiv:2612.21308v1))
 - [arXiv:2612.22030](https://arxiv.org/abs/2612.22030): cited by `p5-beyond-pooled-auc` (Abstract & label-circularity diagnostics), `p5-beyond-pooled-auc` (Abstract), `circular-eval-overfit` (Abstract), `low-base-rate-rare-event-verification-variance` (Abstract)
 - [arXiv:2612.22093](https://arxiv.org/abs/2612.22093): cited by `p4-elg-intent-lineage` (Abstract & ELG framework), `p4-elg-intent-lineage` (Abstract), `multi-agent-lineage-self-gov-stack` (Abstract), `intent-lineage-drift` (Abstract)
 - [arXiv:2612.23532](https://arxiv.org/abs/2612.23532): cited by `p1-cokv-page-ownership` (Abstract (arXiv:2612.23532v1)), `p1-cokv-page-ownership` (Abstract (arXiv:2612.23532v1)), `nvidia` (Abstract)
@@ -40,13 +45,18 @@ Total unique sources: **75**
 - [arXiv:2612.23859](https://arxiv.org/abs/2612.23859): cited by `p1-hinge-compaction-boundaries` (Abstract (arXiv:2612.23859v2)), `p1-hinge-compaction-boundaries` (Abstract (arXiv:2612.23859v2)), `lossy-compaction-credit-assignment` (Abstract)
 - [arXiv:2612.24033](https://arxiv.org/abs/2612.24033): cited by `p5-gradient-geometry-reward-hacking` (Abstract & gradient-geometry predictor), `thinking-machines` (Abstract)
 - [arXiv:2612.25063](https://arxiv.org/abs/2612.25063): cited by `p2-conceal-detect-off-task` (Abstract (arXiv:2612.25063v1)), `p2-conceal-detect-off-task` (Abstract (arXiv:2612.25063v1)), `model7-anti-concealment-oversight-stack` (Abstract), `reasoning-sandbagging` (Abstract), `redwood-research` (Abstract)
+- [arXiv:2612.25886](https://arxiv.org/abs/2612.25886): cited by `p3-post-quantum-pre-q-day-transition` (Abstract (arXiv:2612.25886v1))
 - [arXiv:2612.26080](https://arxiv.org/abs/2612.26080): cited by `p5-aggregate-calibration-forging` (Abstract & confidence-gated permission forging), `p5-aggregate-calibration-forging` (Abstract), `zero-trust-signed-mcp-stack` (Abstract), `unverbalized-eval-awareness` (Abstract), `independent-researchers` (Abstract)
+- [arXiv:2612.26143](https://arxiv.org/abs/2612.26143): cited by `p5-proof-carrying-scientific-quant-verification` (Abstract (arXiv:2612.26143v1))
 - [arXiv:2612.26922](https://arxiv.org/abs/2612.26922): cited by `p2-refusal-recovery-looped-lm` (Abstract (arXiv:2612.26922v1)), `p2-refusal-recovery-looped-lm` (Abstract (arXiv:2612.26922v1)), `no-cot-covert-reasoning-oversight` (Abstract)
 - [arXiv:2612.27214](https://arxiv.org/abs/2612.27214): cited by `p6-reckless-self-improvement` (Abstract & RSI trustworthiness benchmark), `reckless-recursive-self-improvement-gating` (Abstract)
 - [arXiv:2612.27703](https://arxiv.org/abs/2612.27703): cited by `p1-keel-slm-harness` (Abstract (arXiv:2612.27703v1)), `p1-keel-slm-harness` (Abstract (arXiv:2612.27703v1)), `freehand-minimalism-vs-deterministic-safety-boundary` (Abstract)
 - [arXiv:2612.28226](https://arxiv.org/abs/2612.28226): cited by `p4-loki-debate-network-safety` (Abstract & local-kernel debate analysis), `p4-loki-debate-network-safety` (Abstract)
+- [arXiv:2612.28569](https://arxiv.org/abs/2612.28569): cited by `p3-capproof-execution-lease` (Abstract (arXiv:2612.28569v1)), `p3-capproof-execution-lease` (Abstract (arXiv:2612.28569v1)), `p3-capproof-execution-lease` (Abstract (arXiv:2612.28569v1))
 - [arXiv:2612.28614](https://arxiv.org/abs/2612.28614): cited by `p1-proxiima-fapg-memory` (Abstract (arXiv:2612.28614v1)), `p1-proxiima-fapg-memory` (Abstract (arXiv:2612.28614v1)), `p1-proxiima-fapg-memory` (Abstract (arXiv:2612.28614v1)), `post-compaction-amnesia` (Abstract)
+- [arXiv:2612.28759](https://arxiv.org/abs/2612.28759): cited by `p4-multi-agent-contagion-compute-boundary` (Abstract (arXiv:2612.28759v1))
 - [arXiv:2612.28819](https://arxiv.org/abs/2612.28819): cited by `p5-geometric-decomposition-latent` (Abstract & latent geometric decomposition)
+- [arXiv:2612.28838](https://arxiv.org/abs/2612.28838): cited by `p5-proof-carrying-scientific-quant-verification` (Abstract (arXiv:2612.28838v1))
 - [arXiv:2612.28864](https://arxiv.org/abs/2612.28864): cited by `p5-apex-offline-rlvr` (Abstract & offline RLVR projection), `p5-apex-offline-rlvr` (Abstract), `thinking-machines` (Abstract)
 - [arXiv:2612.29065](https://arxiv.org/abs/2612.29065): cited by `p5-deep-ttt-silent-collapse` (Abstract & TTT divergence/silent-collapse analysis), `p5-deep-ttt-silent-collapse` (Abstract), `spectral-ttt-stability-stack` (Abstract), `rms-spread-illusion` (Abstract), `deep-ttt-silent-rank-collapse` (Abstract)
 - [arXiv:2612.29124](https://arxiv.org/abs/2612.29124): cited by `p6-swelsp-symbol-indexed` (Abstract & LSP navigation harness)
@@ -56,6 +66,9 @@ Total unique sources: **75**
 - [arXiv:2612.29384](https://arxiv.org/abs/2612.29384): cited by `p1-self-induced-livelock` (Abstract (arXiv:2612.29384v1)), `p1-self-induced-livelock` (Abstract (arXiv:2612.29384v1)), `p1-self-induced-livelock` (Abstract (arXiv:2612.29384v1)), `silent-livelock` (Abstract)
 - [arXiv:2612.29390](https://arxiv.org/abs/2612.29390): cited by `p1-prefix-cache-thrashing` (Abstract (arXiv:2612.29390v1)), `p1-prefix-cache-thrashing` (Abstract (arXiv:2612.29390v1)), `p1-prefix-cache-thrashing` (Abstract (arXiv:2612.29390v1)), `silent-livelock` (Abstract), `prefix-cache-thrashing-multi-agent-bursts` (Abstract)
 - [arXiv:2612.29399](https://arxiv.org/abs/2612.29399): cited by `p5-crisp-cot-faithfulness` (Abstract & CRISP replay validity gate), `p5-crisp-cot-faithfulness` (Abstract)
+- [arXiv:2612.30255](https://arxiv.org/abs/2612.30255): cited by `p5-proof-carrying-scientific-quant-verification` (Abstract, Section 1.2 & Appendix F (arXiv:2612.30255v1))
+- [arXiv:2612.31265](https://arxiv.org/abs/2612.31265): cited by `p4-multi-agent-contagion-compute-boundary` (Abstract (arXiv:2612.31265v1))
+- [arXiv:2612.31309](https://arxiv.org/abs/2612.31309): cited by `p4-multi-agent-contagion-compute-boundary` (Abstract (arXiv:2612.31309v1))
 
 ## Lab Disclosures, Standards & Repositories
 
@@ -70,6 +83,7 @@ Total unique sources: **75**
 - [https://github.com/Dicoangelo/meta-vengine/releases/tag/mlock-lease-v0.3.0](https://github.com/Dicoangelo/meta-vengine/releases/tag/mlock-lease-v0.3.0): cited by `p1-meta-vengine-mlock-lease` (Release tag mlock-lease-v0.3.0), `p1-meta-vengine-mlock-lease` (Release tag mlock-lease-v0.3.0 (README & verify.mjs)), `p3-ietf-rfc8032-ed25519` (Release tag mlock-lease-v0.3.0), `p3-ietf-rfc8785-jcs` (Release tag mlock-lease-v0.3.0), `metaventions-boundarycore-mlock-stack` (Release mlock-lease-v0.3.0), `metaventions-ai` (Release tag mlock-lease-v0.3.0)
 - [https://github.com/Dicoangelo/meta-vengine/releases/tag/mlock-lease-v0.3.1](https://github.com/Dicoangelo/meta-vengine/releases/tag/mlock-lease-v0.3.1): cited by `p3-ai-hulud-pre-trust-hook-firewall` (Release tag mlock-lease-v0.3.1), `pre-trust-hook-poisoning` (Release tag mlock-lease-v0.3.1)
 - [https://github.com/Dicoangelo/ResearchGravity](https://github.com/Dicoangelo/ResearchGravity): cited by `p6-researchgravity-harness` (GitHub repository Dicoangelo/ResearchGravity)
+- [https://github.com/gbdl/ds-frontier](https://github.com/gbdl/ds-frontier): cited by `p5-proof-carrying-scientific-quant-verification` (Companion repository (arXiv:2612.30255))
 - [https://github.com/snyk/agent-scan](https://github.com/snyk/agent-scan): cited by `p3-snyk-agent-scan` (GitHub repository snyk/agent-scan)
 - [https://horizon.metaventionsai.com/](https://horizon.metaventionsai.com/): cited by `p6-horizon-issues-003-009` (Issues #003-#009 index)
 - [https://horizon.metaventionsai.com/horizon/2026-12-19-cross-family-spectral-contagion-rank-per-dollar](https://horizon.metaventionsai.com/horizon/2026-12-19-cross-family-spectral-contagion-rank-per-dollar): cited by `p5-darwin-immune-v050` (Horizon Issue #008)

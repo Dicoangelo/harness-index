@@ -4,17 +4,17 @@
 
 Built strictly on Node.js 22+ built-ins (`node:sqlite`, `node:crypto`, `node:http`, `node:test`, `node:fs`). Zero runtime packages. Zero dev packages.
 
-| Metric | Verified Value (`v0.2.1`) |
+| Metric | Verified Value (`v0.3.0`) |
 | --- | --- |
-| Primary-source techniques | **72** across **6** pillars and **18** categories |
-| Typed lite-graph edges | **358** (`271` `synergizes_with`, `33` `evolved_from`, `28` `requires`, `26` `conflicts_with`) |
+| Primary-source techniques | **78** across **6** pillars and **18** categories |
+| Typed lite-graph edges | **414** (`314` `synergizes_with`, `44` `evolved_from`, `30` `requires`, `26` `conflicts_with`) |
 | Composed harness recipes | **10** end-to-end stacks (**10/10** `check_stack` clean; `3` with executable `proof_cmd`) |
 | Symptom failure playbooks | **11** Model-7 diagnostic guides |
 | Frontier open problems | **12** active bottlenecks (`2` per pillar) |
 | Lab and collective dossiers | **10** frontier labs, academic groups, independent researchers, and Metaventions AI |
-| Live-verified citations | **75 / 75** (`50 / 50` arXiv API batch + `25 / 25` HTTP HEAD/GET) |
-| Evidence tiers | `T1`: **36**, `T2`: **26**, `T3`: **10** |
-| Model-7 verdicts | `necessary-at-frontier`: **31**, `scales-up`: **25**, `regime-dependent`: **11**, `open-research`: **3**, `fails-at-model-7`: **2** |
+| Live-verified citations | **89 / 89** (`63 / 63` arXiv API batch + `26 / 26` HTTP HEAD/GET) |
+| Evidence tiers | `T1`: **41**, `T2`: **27**, `T3`: **10** |
+| Model-7 verdicts | `necessary-at-frontier`: **36**, `scales-up`: **26**, `regime-dependent`: **11**, `open-research`: **3**, `fails-at-model-7`: **2** |
 | Executable proof hooks | **9** technique `proof_cmd` hooks + **3** recipe `proof_cmd` hooks |
 | Runtime npm dependencies | **0** (`dependencies: {}`, `devDependencies: {}`) |
 
@@ -51,8 +51,8 @@ Static Markdown catalogs stop at reading and search. `harness-index` adds two en
 | `llms.txt` | `https://index.metaventionsai.com/llms.txt` | Concise discovery manifest |
 | Signed Manifest | `https://index.metaventionsai.com/api/v1/manifest.json` | Ed25519 + JCS + RFC 6962 Merkle root seal |
 | Full Corpus JSONL | `https://index.metaventionsai.com/api/v1/index.jsonl` | Streaming record feed |
-| Typed Lite-Graph | `https://index.metaventionsai.com/api/v1/graph.json` | `72` technique nodes, `358` typed edges |
-| Verified Sources | `https://index.metaventionsai.com/api/v1/sources.json` | `75` canonical `https://` citations (`50` arXiv, `25` web) |
+| Typed Lite-Graph | `https://index.metaventionsai.com/api/v1/graph.json` | `78` technique nodes, `414` typed edges |
+| Verified Sources | `https://index.metaventionsai.com/api/v1/sources.json` | `89` canonical `https://` citations (`63` arXiv, `26` web) |
 | OpenAPI 3.1 Spec | `https://index.metaventionsai.com/api/v1/openapi.json` | Full REST contract |
 
 ### Connect via MCP
@@ -77,11 +77,11 @@ npm run mcp
 
 | Pillar | Label | Categories (`techniques`) | Total |
 | --- | --- | --- | ---: |
-| `P1` | Compaction & Memory | `context-compaction` (`4`), `virtual-memory-paging` (`4`), `livelock-defenses` (`2`) | **10** |
+| `P1` | Compaction & Memory | `context-compaction` (`4`), `virtual-memory-paging` (`5`), `livelock-defenses` (`2`) | **11** |
 | `P2` | Oversight & Safety | `post-linguistic-oversight` (`6`), `sandbagging-sabotage` (`3`), `control-auditing-games` (`3`) | **12** |
-| `P3` | Verification & Provenance | `formal-verification` (`4`), `execution-sandboxes` (`6`), `cryptographic-provenance` (`5`) | **15** |
-| `P4` | Multi-Agent Governance | `intent-lineage` (`2`), `self-governance-debate` (`2`), `collusion-defenses` (`5`) | **9** |
-| `P5` | Spectral Geometry & Eval | `spectral-collapse` (`5`), `anti-circular-eval` (`6`), `calibration-oracles` (`2`) | **13** |
+| `P3` | Verification & Provenance | `formal-verification` (`5`), `execution-sandboxes` (`7`), `cryptographic-provenance` (`6`) | **18** |
+| `P4` | Multi-Agent Governance | `intent-lineage` (`2`), `self-governance-debate` (`3`), `collusion-defenses` (`5`) | **10** |
+| `P5` | Spectral Geometry & Eval | `spectral-collapse` (`5`), `anti-circular-eval` (`7`), `calibration-oracles` (`2`) | **14** |
 | `P6` | Harness Infrastructure | `managed-agent-runtimes` (`5`), `self-evolving-skills` (`6`), `deterministic-offload` (`2`) | **13** |
 
 ## Quickstart & CLI
@@ -96,7 +96,7 @@ npm run check          # Validate taxonomy, YAML frontmatter, graph invariants, 
 npm run build          # Build dist/ (SQLite FTS5, bundle.json, API v1, signed manifest, web/)
 npm test               # Run node:test suite (schema, tamper rejection, store parity, REST, MCP, CLI)
 npm run verify         # Verify Ed25519 signature, JCS hash, Merkle root, artifacts, and corpus files
-npm run verify:sources # Re-check all 75 citations live via arXiv API batch + HTTP HEAD/GET
+npm run verify:sources # Re-check all 89 citations live via arXiv API batch + HTTP HEAD/GET
 npm run serve          # Serve locally at http://127.0.0.1:4321
 npm run mcp            # Start MCP server over stdio
 ```
@@ -139,7 +139,7 @@ Repository layout:
 - `open-problems/<id>.md` ([templates/open-problem.md](templates/open-problem.md))
 - `labs/<id>.md` ([templates/lab.md](templates/lab.md))
 - `taxonomy.yaml`: Locked enums for pillars, categories, evidence tiers, verdicts, horizon regimes, axes, symptoms, and edge relations
-- `SOURCES.md`: Generated citation index across all `75` verified sources
+- `SOURCES.md`: Generated citation index across all `89` verified sources
 
 ## License & Attribution
 

@@ -20,18 +20,22 @@ signature_artifacts:
 key_techniques:
   - "p1-recursive-language-models"
   - "p1-memgpt-virtual-context"
+  - "p3-vharness-microkernel-verus"
+  - "p3-post-quantum-pre-q-day-transition"
   - "p4-mast-failure-taxonomy"
   - "p4-elg-intent-lineage"
+  - "p4-multi-agent-contagion-compute-boundary"
   - "p5-roy-vetterli-effective-rank"
   - "p5-benjamini-hochberg-fdr"
   - "p5-shumailov-model-collapse-nature"
+  - "p5-proof-carrying-scientific-quant-verification"
   - "p6-darwin-godel-machine"
   - "p6-reckless-self-improvement"
 recipes:
   - "multi-agent-lineage-self-gov-stack"
   - "spectral-ttt-stability-stack"
   - "formal-verified-coding-sandbox"
-updated: "2026-12-20"
+updated: "2026-12-21"
 observations:
   - claim: "MAST annotates 1,600+ traces across 7 multi-agent frameworks with kappa=0.88 expert agreement to isolate 14 distinct failure modes."
     metric: "1,600+ traces, 14 failure modes (arXiv:2503.13657)"

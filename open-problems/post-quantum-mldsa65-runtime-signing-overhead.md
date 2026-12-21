@@ -11,6 +11,7 @@ expired_assumption: "64-byte Ed25519 signatures remain sufficient for multi-deca
 model7_bottleneck: "FIPS 204 ML-DSA-65 eliminates quantum forgery risk but enlarges signatures (~3.3 KB vs 64 B) and public keys, complicating inline WebCrypto verification, compact JSONL logs, and high-frequency per-step signing."
 related_techniques:
   - "p3-nist-fips-204-mldsa"
+  - "p3-post-quantum-pre-q-day-transition"
   - "p3-ietf-rfc8032-ed25519"
   - "p3-ietf-rfc8785-jcs"
   - "p3-hq-zero-upload-auditor"

@@ -27,6 +27,7 @@ edges:
     - p3-ietf-rfc8032-ed25519
     - p3-agents-tamper-own-traces
     - p3-hq-zero-upload-auditor
+    - p3-post-quantum-pre-q-day-transition
   conflicts_with: []
   evolved_from:
     - p3-ietf-rfc8032-ed25519

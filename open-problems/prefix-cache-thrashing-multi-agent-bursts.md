@@ -12,6 +12,7 @@ model7_bottleneck: "Brief 1-minute concurrency surges past cache-disabled throug
 related_techniques:
   - "p1-prefix-cache-thrashing"
   - "p1-cokv-page-ownership"
+  - "p1-latentjoin-mla-kv-spectral-guard"
   - "p1-self-induced-livelock"
 symptoms:
   - "silent-livelock"

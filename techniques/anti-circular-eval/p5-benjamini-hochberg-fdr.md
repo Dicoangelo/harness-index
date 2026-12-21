@@ -27,6 +27,7 @@ edges:
   synergizes_with:
     - "p5-frontier-alpha-v200"
     - "p5-beyond-pooled-auc"
+    - "p5-proof-carrying-scientific-quant-verification"
     - "p6-onus-guilty-until-proven"
     - "p4-talk-is-not-coordination"
   conflicts_with: []

@@ -17,11 +17,12 @@ signature_artifacts:
 key_techniques:
   - "p6-alphaevolve-discovery"
   - "p4-ai-agents-can-self-govern"
+  - "p4-multi-agent-contagion-compute-boundary"
   - "p3-camel-prompt-injection-design"
 recipes:
   - "multi-agent-lineage-self-gov-stack"
   - "zero-trust-signed-mcp-stack"
-updated: "2026-12-20"
+updated: "2026-12-21"
 observations:
   - claim: "AlphaEvolve discovered a 48-scalar-multiplication algorithm for 4x4 complex matrices and optimized Google fleet scheduling using evaluator-guided code evolution."
     metric: "First improvement over Strassen (4x4 complex) in 56 years"

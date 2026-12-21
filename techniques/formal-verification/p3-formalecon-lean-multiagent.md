@@ -30,6 +30,7 @@ edges:
     - p3-ai-agent-gov-formal-verif
     - p4-ai-agents-can-self-govern
     - p4-epistemic-sybil-resistance
+    - p5-proof-carrying-scientific-quant-verification
   conflicts_with:
     - p3-codeverifier-evolving-states
   evolved_from: []

@@ -26,6 +26,7 @@ edges:
     - p6-alphaevolve-discovery
     - p5-verifier-truth-gap
     - p3-ai-agent-gov-formal-verif
+    - p3-vharness-microkernel-verus
   conflicts_with:
     - p3-codeverifier-evolving-states
   evolved_from: []

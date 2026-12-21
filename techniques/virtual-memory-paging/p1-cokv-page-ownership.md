@@ -28,6 +28,7 @@ edges:
   requires: []
   synergizes_with:
     - p1-prefix-cache-thrashing
+    - p1-latentjoin-mla-kv-spectral-guard
     - p4-canonifier-bft-inference
     - p6-perdura-runtime-keeps-state
   conflicts_with: []

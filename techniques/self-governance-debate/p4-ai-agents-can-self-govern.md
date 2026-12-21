@@ -33,6 +33,7 @@ edges:
   synergizes_with:
     - "p4-loki-debate-network-safety"
     - "p3-formalecon-lean-multiagent"
+    - "p4-multi-agent-contagion-compute-boundary"
   conflicts_with:
     - "p4-collusion-is-a-game"
   evolved_from:

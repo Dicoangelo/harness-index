@@ -29,6 +29,7 @@ edges:
     - p3-ai-agent-gov-formal-verif
     - p2-redwood-ai-control
     - p1-recursive-language-models
+    - p3-capproof-execution-lease
   conflicts_with: []
   evolved_from: []
 labs:

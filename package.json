@@ -1,6 +1,6 @@
 {
   "name": "harness-index",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Zero-dependency Model-7 agent harness, safety, verification, and provenance index with SQLite FTS5, typed lite-graph, Ed25519 Merkle seals, Remote Streamable HTTP MCP, and Black Amethyst workbench.",
   "type": "module",
   "license": "MIT",
