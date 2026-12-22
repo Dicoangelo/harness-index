@@ -1,5 +1,9 @@
 # harness-index
 
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25546563-a855f7?style=for-the-badge&logo=zenodo&logoColor=white&labelColor=0d1117)](https://doi.org/10.5281/zenodo.25546563)
+[![Live Index](https://img.shields.io/badge/Live-index.metaventionsai.com-00d9ff?style=for-the-badge&labelColor=0d1117)](https://index.metaventionsai.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-00d9ff?style=for-the-badge&labelColor=0d1117)](LICENSE)
+
 **The open, zero-dependency, Ed25519-signed index and typed lite-graph for Model-7 frontier agent harness engineering, memory compaction, post-linguistic oversight, formal verification, spectral stability, and runtime provenance.**
 
 Built strictly on Node.js 22+ built-ins (`node:sqlite`, `node:crypto`, `node:http`, `node:test`, `node:fs`). Zero runtime packages. Zero dev packages.
