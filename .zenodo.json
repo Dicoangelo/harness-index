@@ -1,0 +1,28 @@
+{
+  "title": "Harness Index: Ed25519-Signed Agent Harness Index & Typed Lite-Graph",
+  "upload_type": "software",
+  "description": "Zero-dependency Node.js agent harness index and typed lite-graph signed with Ed25519, JCS canonical JSON, and RFC 6962 Merkle proofs: 78 primary-source techniques, 414 typed edges, 10 recipes, 11 playbooks, 89/89 live-verified citations, and 14 remote Streamable HTTP MCP tools. Live at https://index.metaventionsai.com",
+  "creators": [
+    {
+      "name": "Angelo, Dico",
+      "affiliation": "Independent Researcher, Metaventions AI",
+      "orcid": "0009-0001-6291-7311"
+    }
+  ],
+  "license": "mit",
+  "keywords": [
+    "agent harness engineering",
+    "MCP",
+    "knowledge graph",
+    "Ed25519",
+    "Merkle tree",
+    "AI verification"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://index.metaventionsai.com",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ]
+}

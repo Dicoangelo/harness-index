@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use Harness Index or its signed agent harness corpus, please cite it as below."
+title: "Harness Index: Ed25519-Signed Agent Harness Index & Typed Lite-Graph"
+type: software
+version: "0.3.1"
+date-released: "2026-12-22"
+license: MIT
+repository-code: "https://github.com/Dicoangelo/harness-index"
+url: "https://index.metaventionsai.com"
+authors:
+  - family-names: Angelo
+    given-names: Dico
+    affiliation: "Independent Researcher, Metaventions AI"
+    orcid: "https://orcid.org/0009-0001-6291-7311"
+keywords:
+  - ai-agents
+  - harness-engineering
+  - mcp
+  - knowledge-graph
+  - ed25519
+  - merkle-tree
+  - verification
+abstract: "Zero-dependency Node.js agent harness index signed with Ed25519, JCS canonical JSON, and RFC 6962 Merkle proofs: 78 primary-source techniques, 414 typed lite-graph edges, 89/89 live-verified citations, and 14 remote Streamable HTTP MCP tools."
