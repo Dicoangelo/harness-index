@@ -10,7 +10,11 @@
   <meta property="og:title" content="harness-index | Model-7 Agent Harness, Safety &amp; Provenance Workbench" />
   <meta property="og:description" content="Zero-dependency Ed25519-signed Model-7 agent harness index, typed lite-graph, and Remote MCP server by Metaventions AI." />
   <meta property="og:url" content="https://index.metaventionsai.com/" />
-  <meta name="theme-color" content="#05070D" />
+  <meta name="theme-color" content="#050508" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0C14' stroke='%23A855F7' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%2338BDF8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
   <script type="application/ld+json">
   {
@@ -54,64 +58,132 @@
   </script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand-block">
-        <div class="brand-mark" aria-hidden="true">
-          <span class="brand-dot"></span>
-        </div>
-        <div class="brand-text">
-          <h1 class="brand-title">harness-index</h1>
-          <p class="brand-sub">Model-7 Agent Harness, Oversight &amp; Provenance Index</p>
-        </div>
+  <a href="#main-workspace" class="skip-link">Skip to workbench</a>
+
+  <!-- Unified Black Amethyst v5 Ecosystem Topbar -->
+  <header class="eco-topbar" role="banner">
+    <div class="eco-topbar-inner">
+      <div class="eco-brand-group">
+        <a href="/" class="eco-logo" aria-label="Harness Index home">
+          <span class="eco-crest" aria-hidden="true">
+            <span class="eco-crest-core"></span>
+          </span>
+          <span class="eco-logo-name">Metaventions</span>
+          <span class="eco-logo-slash" aria-hidden="true">/</span>
+          <span class="eco-logo-prop">Index</span>
+        </a>
       </div>
 
-      <div class="topbar-controls">
-        <div class="copy-box" aria-label="Agent quick access commands">
-          <div class="copy-tabs" role="tablist" aria-label="Agent access mode">
-            <button type="button" class="copy-tab active" data-copy-mode="mcp" role="tab" aria-selected="true">MCP</button>
-            <button type="button" class="copy-tab" data-copy-mode="cli" role="tab" aria-selected="false">CLI</button>
-            <button type="button" class="copy-tab" data-copy-mode="api" role="tab" aria-selected="false">API</button>
-            <button type="button" class="copy-tab" data-copy-mode="jsonl" role="tab" aria-selected="false">Index JSONL</button>
-            <button type="button" class="copy-tab" data-copy-mode="graph" role="tab" aria-selected="false">Graph Check</button>
-            <button type="button" class="copy-tab" data-copy-mode="verify" role="tab" aria-selected="false">Verify Seal</button>
-          </div>
-          <div class="copy-row">
-            <code id="copy-value" class="copy-value">https://index.metaventionsai.com/mcp</code>
-            <button type="button" id="copy-btn" class="copy-btn">Copy</button>
-          </div>
-        </div>
+      <nav class="eco-nav" aria-label="Metaventions AI properties">
+        <a class="eco-nav-link" href="https://www.metaventionsai.com/" target="_blank" rel="noopener noreferrer">Metaventions AI</a>
+        <a class="eco-nav-link" href="https://horizon.metaventionsai.com/" target="_blank" rel="noopener noreferrer">The Convergence Horizon</a>
+        <a class="eco-nav-link" href="https://hq.metaventionsai.com/" target="_blank" rel="noopener noreferrer">Control Plane</a>
+        <a class="eco-nav-link active" href="/" aria-current="page">
+          <span class="eco-live-dot" aria-hidden="true"></span>
+          Harness Index
+        </a>
+      </nav>
+
+      <div class="eco-actions">
+        <button type="button" id="cmdk-trigger" class="cmdk-pill" aria-label="Open quick search (Command K)" aria-haspopup="dialog" aria-controls="cmdk-modal">
+          <svg class="cmdk-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span class="cmdk-label">Quick Search</span>
+          <kbd class="cmdk-kbd" id="cmdk-shortcut">Cmd+K</kbd>
+        </button>
 
         <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle color theme">
           <span id="theme-label">Quartz Light</span>
         </button>
       </div>
     </div>
-
-    <div class="meta-bar" id="meta-bar" role="status" aria-live="polite">
-      <span class="meta-chip" id="meta-rev">REV --</span>
-      <span class="meta-sep">|</span>
-      <span class="meta-chip" id="meta-techniques">TECHNIQUES --</span>
-      <span class="meta-sep">|</span>
-      <span class="meta-chip" id="meta-edges">EDGES --</span>
-      <span class="meta-sep">|</span>
-      <span class="meta-chip" id="meta-recipes">RECIPES --</span>
-      <span class="meta-sep">|</span>
-      <span class="meta-chip" id="meta-labs">LABS --</span>
-      <span class="meta-sep">|</span>
-      <span class="meta-chip" id="meta-sources">SOURCES --</span>
-      <span class="meta-sep">|</span>
-      <span class="meta-chip meta-seal" id="meta-seal">ED25519 SEALED</span>
-      <span class="meta-links">
-        <a href="/docs/">OpenAPI Docs</a>
-        <a href="/AGENTS.md">AGENTS.md</a>
-        <a href="/llms.txt">llms.txt</a>
-        <a href="https://horizon.metaventionsai.com/" target="_blank" rel="noopener noreferrer">Convergence Horizon</a>
-        <a href="https://www.metaventionsai.com/" target="_blank" rel="noopener noreferrer">Metaventions AI</a>
-      </span>
-    </div>
   </header>
 
+  <!-- Elevated Registry Hero & Metric Telemetry Ribbon -->
+  <section class="hero-band" aria-label="Registry overview and telemetry">
+    <div class="hero-inner">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="hero-kicker-row">
+            <span class="kicker-pill kicker-brand">RESEARCH REGISTRY</span>
+            <span class="kicker-pill kicker-rev" id="meta-rev">REV --</span>
+            <span class="kicker-pill kicker-seal" id="meta-seal">
+              <span class="seal-pulse" aria-hidden="true"></span>
+              ED25519 SEALED
+            </span>
+          </div>
+          <h1 class="hero-title">Model-7 Agent Harness, Oversight <em>&amp; Provenance</em> Index</h1>
+          <p class="hero-sub">Zero-dependency cryptographically sealed taxonomy of agent harness techniques, typed lite-graph dependencies, diagnostic playbooks, and remote Streamable HTTP MCP tooling.</p>
+          <div class="hero-links-row" aria-label="Machine-readable registry artifacts">
+            <a class="hero-doc-link" href="/docs/">OpenAPI 3.1 Docs</a>
+            <a class="hero-doc-link" href="/AGENTS.md">AGENTS.md</a>
+            <a class="hero-doc-link" href="/llms.txt">llms.txt</a>
+            <a class="hero-doc-link" href="/api/v1/manifest.json">manifest.json</a>
+            <span class="hero-labs-pill" id="meta-labs">LABS --</span>
+          </div>
+        </div>
+
+        <div class="hero-access">
+          <div class="copy-box" aria-label="Agent quick access commands">
+            <div class="copy-box-head">
+              <span class="copy-box-label">AGENT ENDPOINTS &amp; CLI</span>
+              <span class="copy-box-hint">RFC 8032 + RFC 6962</span>
+            </div>
+            <div class="copy-tabs" role="tablist" aria-label="Agent access mode">
+              <button type="button" class="copy-tab active" data-copy-mode="mcp" role="tab" aria-selected="true">MCP</button>
+              <button type="button" class="copy-tab" data-copy-mode="cli" role="tab" aria-selected="false">CLI</button>
+              <button type="button" class="copy-tab" data-copy-mode="api" role="tab" aria-selected="false">API</button>
+              <button type="button" class="copy-tab" data-copy-mode="jsonl" role="tab" aria-selected="false">Index JSONL</button>
+              <button type="button" class="copy-tab" data-copy-mode="graph" role="tab" aria-selected="false">Graph Check</button>
+              <button type="button" class="copy-tab" data-copy-mode="verify" role="tab" aria-selected="false">Verify Seal</button>
+            </div>
+            <div class="copy-row">
+              <code id="copy-value" class="copy-value">https://index.metaventionsai.com/mcp</code>
+              <button type="button" id="copy-btn" class="copy-btn">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metric Telemetry Ribbon -->
+      <div class="telemetry-ribbon" id="meta-bar" role="status" aria-live="polite" aria-label="Live registry counts">
+        <button type="button" class="telemetry-tile" data-jump-tab="techniques">
+          <span class="telemetry-value" id="meta-techniques">--</span>
+          <span class="telemetry-label">Techniques</span>
+          <span class="telemetry-sub">6 pillars (P1-P6)</span>
+        </button>
+        <button type="button" class="telemetry-tile" data-jump-tab="stack">
+          <span class="telemetry-value" id="meta-edges">--</span>
+          <span class="telemetry-label">Typed Edges</span>
+          <span class="telemetry-sub">DAG lite-graph</span>
+        </button>
+        <button type="button" class="telemetry-tile" data-jump-tab="recipes">
+          <span class="telemetry-value" id="meta-recipes">--</span>
+          <span class="telemetry-label">Recipes</span>
+          <span class="telemetry-sub">Conflict-free stacks</span>
+        </button>
+        <button type="button" class="telemetry-tile" data-jump-tab="playbooks">
+          <span class="telemetry-value" id="meta-playbooks">--</span>
+          <span class="telemetry-label">Playbooks</span>
+          <span class="telemetry-sub">Failure triage</span>
+        </button>
+        <button type="button" class="telemetry-tile" data-jump-tab="problems">
+          <span class="telemetry-value" id="meta-problems">--</span>
+          <span class="telemetry-label">Open Problems</span>
+          <span class="telemetry-sub">Model-7 bottlenecks</span>
+        </button>
+        <button type="button" class="telemetry-tile" data-jump-tab="sources">
+          <span class="telemetry-value" id="meta-sources">--</span>
+          <span class="telemetry-label">Sources</span>
+          <span class="telemetry-sub">Canonical HTTPS</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Primary Section Tabs -->
   <nav class="tab-nav" role="tablist" aria-label="Workbench sections">
     <div class="tab-nav-inner">
       <button type="button" class="nav-tab active" data-tab="techniques" role="tab" aria-selected="true">Techniques</button>
@@ -124,7 +196,7 @@
     </div>
   </nav>
 
-  <main class="workspace">
+  <main id="main-workspace" class="workspace">
     <!-- Tab 1: Techniques -->
     <section id="panel-techniques" class="tab-panel active" role="tabpanel">
       <div class="tech-layout">
@@ -172,13 +244,27 @@
 
         <div class="tech-main">
           <div class="search-row search-row-flex">
-            <input type="search" id="tech-search" class="input-search" placeholder="Search techniques, aliases, mechanisms, citations, symptoms... (press /)" aria-label="Search techniques" />
+            <div class="search-input-wrap">
+              <svg class="search-input-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="search" id="tech-search" class="input-search has-icon" placeholder="Search techniques, aliases, mechanisms, citations, symptoms..." aria-label="Search techniques" />
+              <kbd class="search-slash-hint" aria-hidden="true">/</kbd>
+            </div>
             <select id="tech-sort" class="input-select sort-select" aria-label="Sort techniques">
               <option value="id">Sort: ID</option>
               <option value="relevance">Sort: Relevance</option>
               <option value="tier">Sort: Evidence Tier</option>
             </select>
           </div>
+
+          <!-- Interactive Pillar & Evidence-Tier Filter Pills with Live Match Counts -->
+          <div class="quick-filter-deck" aria-label="Quick category and evidence filters">
+            <div class="pill-row" id="pillar-pills" role="group" aria-label="Filter by pillar"></div>
+            <div class="pill-row pill-row-secondary" id="tier-pills" role="group" aria-label="Filter by evidence tier"></div>
+          </div>
+
           <div id="tech-list" class="card-grid"></div>
         </div>
       </div>
@@ -336,6 +422,27 @@
     </section>
   </main>
 
+  <!-- Cmd+K Quick-Search Spotlight Modal -->
+  <div id="cmdk-backdrop" class="cmdk-backdrop" hidden></div>
+  <div id="cmdk-modal" class="cmdk-modal" role="dialog" aria-modal="true" aria-labelledby="cmdk-dialog-title" hidden>
+    <div class="cmdk-head">
+      <svg class="cmdk-head-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="search" id="cmdk-input" class="cmdk-input" placeholder="Search techniques, recipes, playbooks, open problems, labs..." autocomplete="off" spellcheck="false" aria-label="Quick search across registry" />
+      <span id="cmdk-dialog-title" class="sr-only">Registry Quick Search</span>
+      <button type="button" id="cmdk-close" class="cmdk-esc" aria-label="Close quick search">ESC</button>
+    </div>
+    <div id="cmdk-results" class="cmdk-results" role="listbox" aria-label="Quick search results"></div>
+    <div class="cmdk-foot">
+      <span><kbd>Up</kbd>/<kbd>Down</kbd> Navigate</span>
+      <span><kbd>Enter</kbd> Inspect</span>
+      <span><kbd>Esc</kbd> Close</span>
+      <button type="button" id="cmdk-apply-grid" class="link-btn cmdk-apply-btn">Filter in Grid</button>
+    </div>
+  </div>
+
   <!-- Slide-over Technique Drawer -->
   <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
   <aside id="detail-drawer" class="detail-drawer" aria-label="Technique detail" aria-hidden="true">
@@ -348,6 +455,9 @@
     </div>
     <div id="drawer-body" class="drawer-body"></div>
   </aside>
+
+  <!-- Toast feedback -->
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
 
   <footer class="footer">
     <nav class="ecosystem-strip" aria-label="Metaventions AI ecosystem">

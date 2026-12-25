@@ -215,42 +215,303 @@ function readBody(req) {
 
 function buildDocsHtml(version) {
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>harness-index API Reference (OpenAPI 3.1)</title>
   <meta name="description" content="Interactive OpenAPI 3.1 reference for harness-index, the zero-dependency Ed25519-signed Model-7 agent harness and provenance index by Metaventions AI." />
   <link rel="canonical" href="${CANONICAL_ORIGIN}/docs/" />
+  <meta name="theme-color" content="#050508" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0C14' stroke='%23A855F7' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='%2338BDF8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { margin: 0; background: #05070D; color: #E8ECF4; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    .hi-docs-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      padding: 10px 18px; background: #0B0F1A; border-bottom: 1px solid #261C42; font-size: 12px;
+    :root {
+      --bg: #050508;
+      --panel: rgba(16, 17, 27, 0.86);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(168, 85, 247, 0.32);
+      --text: #F3F4F6;
+      --muted: #9CA3AF;
+      --accent: #A855F7;
+      --accent-soft: #C084FC;
+      --cyan: #38BDF8;
+      --emerald: #10B981;
+      --specular: linear-gradient(90deg, transparent 4%, rgba(168, 85, 247, 0.58) 36%, rgba(56, 189, 248, 0.52) 68%, transparent 96%);
+      --scalar-background-1: #050508;
+      --scalar-background-2: #0C0D16;
+      --scalar-background-3: #131524;
+      --scalar-background-accent: rgba(168, 85, 247, 0.16);
+      --scalar-color-1: #F3F4F6;
+      --scalar-color-2: #C8CDD8;
+      --scalar-color-3: #9CA3AF;
+      --scalar-color-accent: #C084FC;
+      --scalar-border-color: rgba(255, 255, 255, 0.09);
+      --scalar-font: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --scalar-font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
-    .hi-docs-bar a { color: #22D3EE; text-decoration: none; margin-left: 12px; }
-    .hi-docs-bar a:hover { text-decoration: underline; }
-    .hi-docs-brand { color: #E8ECF4; font-weight: 700; letter-spacing: 0.04em; }
-    .hi-docs-badge { color: #A78BFA; margin-left: 8px; }
+    .dark-mode, .scalar-app {
+      --scalar-background-1: #050508 !important;
+      --scalar-background-2: #0B0C14 !important;
+      --scalar-background-3: #10111B !important;
+      --scalar-background-accent: rgba(168, 85, 247, 0.16) !important;
+      --scalar-color-1: #F3F4F6 !important;
+      --scalar-color-2: #C8CDD8 !important;
+      --scalar-color-3: #9CA3AF !important;
+      --scalar-color-accent: #C084FC !important;
+      --scalar-border-color: rgba(255, 255, 255, 0.09) !important;
+      --scalar-sidebar-background-1: #070810 !important;
+      --scalar-sidebar-item-hover-background: rgba(168, 85, 247, 0.12) !important;
+      --scalar-sidebar-item-active-background: rgba(168, 85, 247, 0.2) !important;
+      --scalar-sidebar-color-active: #38BDF8 !important;
+      --scalar-sidebar-border-color: rgba(255, 255, 255, 0.09) !important;
+      --scalar-font: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+      --scalar-font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--scalar-font);
+      -webkit-font-smoothing: antialiased;
+    }
+    .hi-eco-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(5, 5, 8, 0.86);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border-bottom: 1px solid var(--border);
+    }
+    .hi-eco-header::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 1px;
+      background: var(--specular);
+      opacity: 0.72;
+      pointer-events: none;
+    }
+    .hi-eco-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hi-eco-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text);
+      text-decoration: none;
+      font-family: var(--scalar-font-code);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .hi-eco-crest {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(56, 189, 248, 0.18));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hi-eco-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+    .hi-eco-prop { color: var(--accent-soft); }
+    .hi-eco-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px 6px;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+    .hi-eco-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .hi-eco-link:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .hi-eco-link.active {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(56, 189, 248, 0.1));
+    }
+    .hi-docs-hero {
+      border-bottom: 1px solid var(--border);
+      background:
+        radial-gradient(640px 260px at 12% 0%, rgba(168, 85, 247, 0.15), transparent 70%),
+        radial-gradient(520px 240px at 88% 10%, rgba(56, 189, 248, 0.1), transparent 68%);
+    }
+    .hi-docs-hero-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 20px 18px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .hi-docs-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-family: var(--scalar-font-code);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+    }
+    .hi-docs-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(168, 85, 247, 0.12);
+      color: var(--accent-soft);
+      font-weight: 600;
+    }
+    .hi-docs-pill-cyan {
+      border-color: rgba(56, 189, 248, 0.34);
+      background: rgba(56, 189, 248, 0.08);
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+    }
+    .hi-docs-title {
+      margin: 0 0 6px;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(1.75rem, 3vw, 2.45rem);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: -0.015em;
+    }
+    .hi-docs-sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      max-width: 68ch;
+    }
+    .hi-docs-links {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: var(--scalar-font-code);
+      font-size: 11.5px;
+    }
+    .hi-docs-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--cyan);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .hi-docs-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .hi-docs-btn-primary {
+      background: linear-gradient(135deg, #A855F7 0%, #7E22CE 100%);
+      border-color: rgba(192, 132, 252, 0.5);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+    .hi-docs-btn-primary:hover {
+      color: #FFFFFF;
+      filter: brightness(1.08);
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+    @media (max-width: 640px) {
+      .hi-eco-inner, .hi-docs-hero-inner {
+        padding: 10px 14px;
+      }
+      .hi-eco-link {
+        font-size: 11.5px;
+        padding: 4px 8px;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="hi-docs-bar">
-    <div>
-      <span class="hi-docs-brand">HARNESS-INDEX</span>
-      <span class="hi-docs-badge">REV ${version} | OPENAPI 3.1</span>
+  <header class="hi-eco-header" role="banner">
+    <div class="hi-eco-inner">
+      <a class="hi-eco-brand" href="/">
+        <span class="hi-eco-crest" aria-hidden="true"><span class="hi-eco-dot"></span></span>
+        <span>Metaventions</span>
+        <span style="color:#9CA3AF;opacity:.55">/</span>
+        <span class="hi-eco-prop">Index Docs</span>
+      </a>
+      <nav class="hi-eco-nav" aria-label="Metaventions AI properties">
+        <a class="hi-eco-link" href="https://www.metaventionsai.com/" target="_blank" rel="noopener noreferrer">Metaventions AI</a>
+        <a class="hi-eco-link" href="https://horizon.metaventionsai.com/" target="_blank" rel="noopener noreferrer">The Convergence Horizon</a>
+        <a class="hi-eco-link" href="https://hq.metaventionsai.com/" target="_blank" rel="noopener noreferrer">Control Plane</a>
+        <a class="hi-eco-link active" href="/" aria-current="page">Harness Index</a>
+      </nav>
     </div>
-    <nav>
-      <a href="/">Workbench</a>
-      <a href="/api/v1/openapi.json">openapi.json</a>
-      <a href="/api/v1/manifest.json">manifest.json</a>
-      <a href="/AGENTS.md">AGENTS.md</a>
-      <a href="/mcp">MCP</a>
-      <a href="https://horizon.metaventionsai.com/" target="_blank" rel="noopener noreferrer">Convergence Horizon</a>
-      <a href="https://www.metaventionsai.com/" target="_blank" rel="noopener noreferrer">Metaventions AI</a>
-    </nav>
-  </div>
-  <script id="api-reference" data-url="/api/v1/openapi.json"></script>
+  </header>
+  <section class="hi-docs-hero" aria-label="API documentation overview">
+    <div class="hi-docs-hero-inner">
+      <div>
+        <div class="hi-docs-kicker">
+          <span class="hi-docs-pill">OPENAPI 3.1 REFERENCE</span>
+          <span class="hi-docs-pill hi-docs-pill-cyan">REV ${version}</span>
+          <span class="hi-docs-pill hi-docs-pill-cyan">ED25519 + RFC 6962 MERKLE</span>
+        </div>
+        <h1 class="hi-docs-title">harness-index REST &amp; Remote MCP Specification</h1>
+        <p class="hi-docs-sub">Read-only REST v1 endpoints, SQLite FTS5 search, typed lite-graph stack solver, Merkle inclusion proofs, and Streamable HTTP JSON-RPC 2.0 MCP.</p>
+      </div>
+      <div class="hi-docs-links">
+        <a class="hi-docs-btn hi-docs-btn-primary" href="/">Open Workbench</a>
+        <a class="hi-docs-btn" href="/api/v1/openapi.json">openapi.json</a>
+        <a class="hi-docs-btn" href="/api/v1/manifest.json">manifest.json</a>
+        <a class="hi-docs-btn" href="/AGENTS.md">AGENTS.md</a>
+        <a class="hi-docs-btn" href="/llms.txt">llms.txt</a>
+        <a class="hi-docs-btn" href="/mcp">MCP</a>
+      </div>
+    </div>
+  </section>
+  <script id="api-reference" data-url="/api/v1/openapi.json" data-configuration='{"theme":"none","darkMode":true,"forceDarkModeState":"dark","hideDarkModeToggle":true}'></script>
   <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
 </body>
 </html>

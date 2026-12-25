@@ -3,6 +3,7 @@ const state = {
   taxonomy: null,
   stats: null,
   techniques: [],
+  filteredTechniques: [],
   recipes: [],
   playbooks: [],
   openProblems: [],
@@ -16,7 +17,10 @@ const state = {
   copyMode: 'mcp',
   activeTab: 'techniques',
   activeTechniqueId: null,
-  searchTimer: null
+  searchTimer: null,
+  cmdkOpen: false,
+  cmdkIndex: 0,
+  cmdkItems: []
 };
 
 function escapeHtml(value) {
@@ -36,6 +40,26 @@ function safeHttpsUrl(value) {
     return '#';
   }
   return '#';
+}
+
+function showToast(message) {
+  const region = document.getElementById('toast-region');
+  if (!region) return;
+  const pill = document.createElement('div');
+  pill.className = 'toast-pill';
+  pill.textContent = message;
+  region.appendChild(pill);
+  requestAnimationFrame(() => pill.classList.add('show'));
+  setTimeout(() => {
+    pill.classList.remove('show');
+    setTimeout(() => pill.remove(), 220);
+  }, 1800);
+}
+
+function copyText(text, label = 'Copied to clipboard') {
+  if (!text) return;
+  navigator.clipboard?.writeText(text).catch(() => {});
+  showToast(label);
 }
 
 function jcsStringify(value) {
@@ -140,7 +164,7 @@ function initTheme() {
   const theme = stored === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', theme);
   const label = document.getElementById('theme-label');
-  label.textContent = theme === 'dark' ? 'Quartz Light' : 'Black Amethyst';
+  if (label) label.textContent = theme === 'dark' ? 'Quartz Light' : 'Black Amethyst';
 }
 
 function toggleTheme() {
@@ -148,7 +172,8 @@ function toggleTheme() {
   const next = current === 'dark' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   localStorage.setItem('hi-theme', next);
-  document.getElementById('theme-label').textContent = next === 'dark' ? 'Quartz Light' : 'Black Amethyst';
+  const label = document.getElementById('theme-label');
+  if (label) label.textContent = next === 'dark' ? 'Quartz Light' : 'Black Amethyst';
 }
 
 function hexToBytes(hex) {
@@ -209,13 +234,24 @@ function activateTab(target, { syncHash = true } = {}) {
 function renderMetaBar() {
   const p = state.manifest?.signed_payload;
   if (!p) return;
-  document.getElementById('meta-rev').textContent = `REV ${p.version}`;
-  document.getElementById('meta-techniques').textContent = `TECHNIQUES ${p.counts.techniques}`;
-  document.getElementById('meta-edges').textContent = `EDGES ${p.counts.edges}`;
-  document.getElementById('meta-recipes').textContent = `RECIPES ${p.counts.recipes}`;
-  document.getElementById('meta-labs').textContent = `LABS ${p.counts.labs}`;
-  document.getElementById('meta-sources').textContent = `SOURCES ${p.counts.sources}`;
-  document.getElementById('meta-seal').textContent = `${state.manifest.seal.algorithm.toUpperCase()} SEALED`;
+  const setTxt = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  setTxt('meta-rev', `REV ${p.version}`);
+  setTxt('meta-techniques', String(p.counts.techniques));
+  setTxt('meta-edges', String(p.counts.edges));
+  setTxt('meta-recipes', String(p.counts.recipes));
+  setTxt('meta-playbooks', String(p.counts.playbooks));
+  setTxt('meta-problems', String(p.counts.open_problems));
+  setTxt('meta-sources', String(p.counts.sources));
+  setTxt('meta-labs', `LABS ${p.counts.labs}`);
+
+  const sealEl = document.getElementById('meta-seal');
+  if (sealEl) {
+    sealEl.innerHTML = `<span class="seal-pulse" aria-hidden="true"></span>${escapeHtml(state.manifest.seal.algorithm.toUpperCase())} SEALED`;
+  }
+
   const footerVer = document.getElementById('footer-version');
   if (footerVer) {
     footerVer.textContent = `harness-index v${p.version} | Zero-dependency Node 22 ESM | Ed25519 + ML-DSA-65 reserved`;
@@ -260,6 +296,115 @@ function populateSelects() {
   }
 }
 
+function renderQuickFilterPills(currentItems) {
+  const pillarContainer = document.getElementById('pillar-pills');
+  const tierContainer = document.getElementById('tier-pills');
+  if (!pillarContainer || !tierContainer || !state.taxonomy) return;
+
+  const activePillar = document.getElementById('filter-pillar')?.value || '';
+  const activeTier = document.getElementById('filter-tier')?.value || '';
+  const activeRegime = document.getElementById('filter-regime')?.value || '';
+  const activeSymptom = document.getElementById('filter-symptom')?.value || '';
+  const proofOnly = document.getElementById('filter-proof')?.checked || false;
+  const q = (document.getElementById('tech-search')?.value || '').trim().toLowerCase();
+
+  // Compute live contextual match counts using local technique cache when query is empty,
+  // or using current API results when a full-text query is active.
+  const basePool = q
+    ? currentItems
+    : state.techniques.filter((t) => {
+        if (activeRegime && !(t.horizon_regimes || []).includes(activeRegime)) return false;
+        if (activeSymptom && !(t.symptoms || []).includes(activeSymptom)) return false;
+        return true;
+      });
+
+  const pillarPool = basePool.filter((t) => {
+    if (activeTier && t.evidence_tier !== activeTier) return false;
+    if (proofOnly && !t.has_proof) return false;
+    return true;
+  });
+
+  const tierPool = basePool.filter((t) => {
+    if (activePillar && t.pillar !== activePillar) return false;
+    return true;
+  });
+
+  const pillarCounts = new Map();
+  for (const t of pillarPool) {
+    pillarCounts.set(t.pillar, (pillarCounts.get(t.pillar) || 0) + 1);
+  }
+
+  const tierCounts = new Map();
+  let proofCount = 0;
+  for (const t of tierPool) {
+    if (!proofOnly || t.has_proof) {
+      tierCounts.set(t.evidence_tier, (tierCounts.get(t.evidence_tier) || 0) + 1);
+    }
+    if (!activeTier || t.evidence_tier === activeTier) {
+      if (t.has_proof) proofCount += 1;
+    }
+  }
+
+  const PILLAR_SHORT = {
+    P1: 'Compaction',
+    P2: 'Oversight',
+    P3: 'Verification',
+    P4: 'Governance',
+    P5: 'Spectral',
+    P6: 'Infra'
+  };
+  const pillars = state.taxonomy.pillars || [];
+
+  pillarContainer.innerHTML = [
+    `<button type="button" class="filter-pill ${activePillar === '' ? 'active' : ''}" data-pill-pillar="" aria-pressed="${String(activePillar === '')}">All <span class="filter-pill-count">${pillarPool.length}</span></button>`,
+    ...pillars.map((p) => {
+      const count = pillarCounts.get(p.id) || 0;
+      const isAct = activePillar === p.id;
+      const shortName = PILLAR_SHORT[p.id] || String(p.label || '').split('&')[0].trim();
+      return `<button type="button" class="filter-pill ${isAct ? 'active' : ''}" data-pill-pillar="${escapeHtml(p.id)}" aria-pressed="${String(isAct)}">${escapeHtml(p.id)} ${escapeHtml(shortName)} <span class="filter-pill-count">${count}</span></button>`;
+    })
+  ].join('');
+
+  const tiers = state.taxonomy.evidence_tiers || [];
+  const totalTierVisible = [...tierCounts.values()].reduce((a, b) => a + b, 0);
+  tierContainer.innerHTML = [
+    `<button type="button" class="filter-pill pill-tier ${activeTier === '' ? 'active' : ''}" data-pill-tier="" aria-pressed="${String(activeTier === '')}">All Tiers <span class="filter-pill-count">${totalTierVisible}</span></button>`,
+    ...tiers.map((t) => {
+      const count = tierCounts.get(t.id) || 0;
+      const isAct = activeTier === t.id;
+      return `<button type="button" class="filter-pill pill-tier ${isAct ? 'active' : ''}" data-pill-tier="${escapeHtml(t.id)}" aria-pressed="${String(isAct)}">${escapeHtml(t.id)} <span class="filter-pill-count">${count}</span></button>`;
+    }),
+    `<button type="button" class="filter-pill pill-proof ${proofOnly ? 'active' : ''}" data-pill-proof="toggle" aria-pressed="${String(proofOnly)}">Proof Hook <span class="filter-pill-count">${proofCount}</span></button>`
+  ].join('');
+
+  for (const btn of pillarContainer.querySelectorAll('[data-pill-pillar]')) {
+    btn.addEventListener('click', () => {
+      const val = btn.getAttribute('data-pill-pillar');
+      const sel = document.getElementById('filter-pillar');
+      if (sel) sel.value = sel.value === val ? '' : val;
+      fetchTechniques();
+    });
+  }
+
+  for (const btn of tierContainer.querySelectorAll('[data-pill-tier]')) {
+    btn.addEventListener('click', () => {
+      const val = btn.getAttribute('data-pill-tier');
+      const sel = document.getElementById('filter-tier');
+      if (sel) sel.value = sel.value === val ? '' : val;
+      fetchTechniques();
+    });
+  }
+
+  const proofBtn = tierContainer.querySelector('[data-pill-proof]');
+  if (proofBtn) {
+    proofBtn.addEventListener('click', () => {
+      const cb = document.getElementById('filter-proof');
+      if (cb) cb.checked = !cb.checked;
+      fetchTechniques();
+    });
+  }
+}
+
 async function fetchTechniques() {
   const params = new URLSearchParams();
   const q = document.getElementById('tech-search').value.trim();
@@ -280,26 +425,32 @@ async function fetchTechniques() {
 
   const res = await fetch(`/api/v1/search?${params.toString()}`);
   const data = await res.json();
-  renderTechniques(data.results || [], data.total || 0);
+  state.filteredTechniques = data.results || [];
+  renderQuickFilterPills(state.filteredTechniques);
+  renderTechniques(state.filteredTechniques, data.total || 0);
 }
 
 function renderTechniques(items, total) {
   document.getElementById('tech-facet-summary').textContent = `Showing ${items.length} of ${total} techniques`;
   const container = document.getElementById('tech-list');
   if (items.length === 0) {
-    container.innerHTML = '<div class="card"><h3>No matching techniques</h3><p>Broaden your search query or clear one of the sidebar facets.</p></div>';
+    container.innerHTML = '<div class="card"><h3>No matching techniques</h3><p>Broaden your search query or clear one of the active facets.</p></div>';
     return;
   }
   container.innerHTML = items
     .map(
       (t) => `
       <article class="card card-clickable" data-tech-id="${escapeHtml(t.id)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(t.title)}">
-        <div class="card-meta">
-          <span class="badge badge-pillar">${escapeHtml(t.pillar)} / ${escapeHtml(t.category)}</span>
-          <span class="badge badge-tier">${escapeHtml(t.evidence_tier)}</span>
-          ${t.has_proof ? '<span class="badge badge-proof">PROOF</span>' : ''}
+        <div class="card-head-row">
+          <div class="card-meta">
+            <span class="badge badge-pillar">${escapeHtml(t.pillar)} / ${escapeHtml(t.category)}</span>
+            <span class="badge badge-tier">${escapeHtml(t.evidence_tier)}</span>
+            ${t.has_proof ? '<span class="badge badge-proof">PROOF</span>' : ''}
+          </div>
+          <button type="button" class="card-copy-btn" data-copy-id="${escapeHtml(t.id)}" aria-label="Copy technique ID ${escapeHtml(t.id)}">Copy ID</button>
         </div>
         <h3>${escapeHtml(t.title)}</h3>
+        <code class="card-id-code">${escapeHtml(t.id)}</code>
         <p>${escapeHtml(t.summary)}</p>
         <div class="card-footer">
           <span>${escapeHtml(t.verdict)}</span>
@@ -309,16 +460,39 @@ function renderTechniques(items, total) {
     )
     .join('');
 
+  for (const btn of container.querySelectorAll('[data-copy-id]')) {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute('data-copy-id');
+      copyText(id, `Copied ID: ${id}`);
+      btn.textContent = 'Copied';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copy ID';
+        btn.classList.remove('copied');
+      }, 1200);
+    });
+  }
+
   for (const el of container.querySelectorAll('[data-tech-id]')) {
     const open = () => openTechniqueDrawer(el.getAttribute('data-tech-id'));
     el.addEventListener('click', open);
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
+        if (e.target && e.target.closest('button')) return;
         e.preventDefault();
         open();
       }
     });
   }
+}
+
+function buildTechniqueCitation(t) {
+  const version = state.manifest?.signed_payload?.version || '0.4.0';
+  const baseUrl = state.manifest?.signed_payload?.base_url || 'https://index.metaventionsai.com';
+  const primaryObs = (t.observations || [])[0];
+  const srcPart = primaryObs ? ` Primary source: ${primaryObs.source_url} (${primaryObs.locator}).` : '';
+  return `${t.title} [${t.id}], harness-index v${version} (${t.pillar}/${t.category}, ${t.evidence_tier}), ${baseUrl}/#technique=${t.id}.${srcPart}`;
 }
 
 async function openTechniqueDrawer(id) {
@@ -350,13 +524,14 @@ async function openTechniqueDrawer(id) {
 
   const obsHtml = (t.observations || [])
     .map(
-      (o) => `
+      (o, idx) => `
       <div class="obs-item">
         <div>${escapeHtml(o.claim)}</div>
         <div class="obs-meta">
           <span><strong>Metric:</strong> ${escapeHtml(o.metric)}</span>
           <span><strong>Locator:</strong> ${escapeHtml(o.locator)}</span>
           <a href="${safeHttpsUrl(o.source_url)}" target="_blank" rel="noopener noreferrer">Source</a>
+          <button type="button" class="card-copy-btn" data-copy-obs="${idx}">Copy Cite</button>
         </div>
       </div>`
     )
@@ -374,7 +549,14 @@ async function openTechniqueDrawer(id) {
     .join('');
 
   const inStack = state.selectedStack.has(t.id);
+  const cliCmd = `node src/cli.mjs get ${t.id}`;
+  const citationStr = buildTechniqueCitation(t);
+
   document.getElementById('drawer-body').innerHTML = `
+    <div class="drawer-id-strip">
+      <code>${escapeHtml(t.id)}</code>
+      <button type="button" class="card-copy-btn" id="drawer-copy-id">Copy ID</button>
+    </div>
     <div class="card-meta">
       ${t.horizon_regimes.map((r) => `<span class="badge">${escapeHtml(r)}</span>`).join('')}
       ${t.optimizes.map((a) => `<span class="badge badge-tier">${escapeHtml(a)}</span>`).join('')}
@@ -383,6 +565,8 @@ async function openTechniqueDrawer(id) {
     <p>${escapeHtml(t.summary)}</p>
     <div class="drawer-actions">
       <button type="button" class="ghost-btn" id="drawer-toggle-stack">${inStack ? 'Remove from Stack Check' : '+ Add to Stack Check'}</button>
+      <button type="button" class="ghost-btn" id="drawer-copy-cite">Copy Citation</button>
+      <button type="button" class="ghost-btn" id="drawer-copy-cli">Copy CLI</button>
       <button type="button" class="ghost-btn" id="drawer-verify-merkle">Verify Merkle Proof (WebCrypto)</button>
     </div>
     <div id="drawer-merkle-receipt" class="seal-receipt muted-mono" hidden></div>
@@ -401,12 +585,40 @@ async function openTechniqueDrawer(id) {
     </div>
   `;
 
+  const bindCopy = (btnId, value, label) => {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      copyText(value, label);
+      const prev = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = prev; }, 1200);
+    });
+  };
+  bindCopy('drawer-copy-id', t.id, `Copied ID: ${t.id}`);
+  bindCopy('drawer-copy-cite', citationStr, 'Copied technique citation');
+  bindCopy('drawer-copy-cli', cliCmd, 'Copied CLI command');
+
+  for (const btn of document.querySelectorAll('#drawer-body [data-copy-obs]')) {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-copy-obs'));
+      const obs = (t.observations || [])[idx];
+      if (!obs) return;
+      const text = `"${obs.claim}" (Metric: ${obs.metric}; ${obs.locator}) - ${obs.source_url}`;
+      copyText(text, 'Copied observation citation');
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = 'Copy Cite'; }, 1200);
+    });
+  }
+
   const toggleStackBtn = document.getElementById('drawer-toggle-stack');
   if (toggleStackBtn) {
     toggleStackBtn.addEventListener('click', () => {
       if (state.selectedStack.has(t.id)) state.selectedStack.delete(t.id);
       else state.selectedStack.add(t.id);
-      toggleStackBtn.textContent = state.selectedStack.has(t.id) ? 'Remove from Stack Check' : '+ Add to Stack Check';
+      const added = state.selectedStack.has(t.id);
+      toggleStackBtn.textContent = added ? 'Remove from Stack Check' : '+ Add to Stack Check';
+      showToast(added ? `Added ${t.id} to Stack Check` : `Removed ${t.id} from Stack Check`);
       renderStackPicker();
     });
   }
@@ -438,7 +650,7 @@ async function openTechniqueDrawer(id) {
   const copyProofBtn = document.getElementById('drawer-copy-proof');
   if (copyProofBtn) {
     copyProofBtn.addEventListener('click', () => {
-      navigator.clipboard?.writeText(t.proof_cmd).catch(() => {});
+      copyText(t.proof_cmd, 'Copied executable proof command');
       copyProofBtn.textContent = 'Copied';
       setTimeout(() => { copyProofBtn.textContent = 'Copy'; }, 1200);
     });
@@ -465,6 +677,180 @@ function closeDrawer() {
     state.activeTechniqueId = null;
     updateUrlHash();
   }
+}
+
+/* Cmd+K Quick-Search Spotlight */
+function buildCmdkEntries(query) {
+  const q = String(query || '').trim().toLowerCase();
+  const entries = [];
+
+  for (const t of state.techniques) {
+    const hay = `${t.id} ${t.title} ${t.pillar} ${t.category} ${t.summary} ${(t.symptoms || []).join(' ')}`.toLowerCase();
+    if (!q || hay.includes(q)) {
+      entries.push({
+        kind: 'Technique',
+        badge: `${t.pillar} / ${t.evidence_tier}`,
+        title: t.title,
+        sub: `${t.id} | ${t.summary}`,
+        score: q && (t.id.toLowerCase().includes(q) || t.title.toLowerCase().includes(q)) ? 2 : 1,
+        action: () => {
+          closeCmdk();
+          openTechniqueDrawer(t.id);
+        }
+      });
+    }
+  }
+
+  for (const r of state.recipes) {
+    const hay = `${r.id} ${r.title} ${r.summary} ${(r.techniques || []).join(' ')}`.toLowerCase();
+    if (!q || hay.includes(q)) {
+      entries.push({
+        kind: 'Recipe',
+        badge: r.horizon_regime,
+        title: r.title,
+        sub: r.summary,
+        score: q && r.title.toLowerCase().includes(q) ? 2 : 1,
+        action: () => {
+          closeCmdk();
+          activateTab('recipes');
+        }
+      });
+    }
+  }
+
+  for (const p of state.playbooks) {
+    const hay = `${p.id} ${p.title} ${p.symptom} ${p.summary}`.toLowerCase();
+    if (!q || hay.includes(q)) {
+      entries.push({
+        kind: 'Playbook',
+        badge: p.symptom,
+        title: p.title,
+        sub: p.summary,
+        score: q && p.symptom.toLowerCase().includes(q) ? 2 : 1,
+        action: () => {
+          closeCmdk();
+          activateTab('playbooks');
+          const sel = document.getElementById('playbook-symptom');
+          if (sel) {
+            sel.value = p.symptom;
+            renderPlaybooks();
+          }
+        }
+      });
+    }
+  }
+
+  for (const o of state.openProblems) {
+    const hay = `${o.id} ${o.title} ${o.pillar} ${o.summary}`.toLowerCase();
+    if (!q || hay.includes(q)) {
+      entries.push({
+        kind: 'Open Problem',
+        badge: o.pillar,
+        title: o.title,
+        sub: o.summary,
+        score: 1,
+        action: () => {
+          closeCmdk();
+          activateTab('problems');
+          const sel = document.getElementById('problem-pillar');
+          if (sel) {
+            sel.value = o.pillar;
+            renderProblems();
+          }
+        }
+      });
+    }
+  }
+
+  for (const l of state.labs) {
+    const hay = `${l.id} ${l.name} ${l.category} ${l.summary}`.toLowerCase();
+    if (!q || hay.includes(q)) {
+      entries.push({
+        kind: 'Lab',
+        badge: l.category,
+        title: l.name,
+        sub: l.summary,
+        score: 1,
+        action: () => {
+          closeCmdk();
+          activateTab('labs');
+        }
+      });
+    }
+  }
+
+  entries.sort((a, b) => b.score - a.score);
+  return entries.slice(0, 14);
+}
+
+function renderCmdkResults() {
+  const input = document.getElementById('cmdk-input');
+  const box = document.getElementById('cmdk-results');
+  if (!box) return;
+  const items = buildCmdkEntries(input?.value || '');
+  state.cmdkItems = items;
+  if (state.cmdkIndex >= items.length) state.cmdkIndex = 0;
+
+  if (items.length === 0) {
+    box.innerHTML = '<div class="cmdk-empty">No matching techniques, recipes, playbooks, or labs.</div>';
+    return;
+  }
+
+  box.innerHTML = items
+    .map(
+      (item, idx) => `
+      <button type="button" class="cmdk-item ${idx === state.cmdkIndex ? 'active' : ''}" role="option" aria-selected="${String(idx === state.cmdkIndex)}" data-cmdk-idx="${idx}">
+        <span class="cmdk-item-main">
+          <span class="cmdk-item-title">${escapeHtml(item.title)}</span>
+          <span class="cmdk-item-sub">${escapeHtml(item.sub)}</span>
+        </span>
+        <span class="cmdk-item-meta">
+          <span class="badge badge-pillar">${escapeHtml(item.kind)}</span>
+          <span class="badge badge-tier">${escapeHtml(item.badge)}</span>
+        </span>
+      </button>`
+    )
+    .join('');
+
+  for (const btn of box.querySelectorAll('[data-cmdk-idx]')) {
+    const idx = Number(btn.getAttribute('data-cmdk-idx'));
+    btn.addEventListener('mouseenter', () => {
+      state.cmdkIndex = idx;
+      for (const el of box.querySelectorAll('[data-cmdk-idx]')) {
+        const active = Number(el.getAttribute('data-cmdk-idx')) === idx;
+        el.classList.toggle('active', active);
+        el.setAttribute('aria-selected', String(active));
+      }
+    });
+    btn.addEventListener('click', () => {
+      state.cmdkItems[idx]?.action();
+    });
+  }
+}
+
+function openCmdk() {
+  const modal = document.getElementById('cmdk-modal');
+  const backdrop = document.getElementById('cmdk-backdrop');
+  const input = document.getElementById('cmdk-input');
+  if (!modal || !backdrop || !input) return;
+  state.cmdkOpen = true;
+  state.cmdkIndex = 0;
+  backdrop.hidden = false;
+  modal.hidden = false;
+  renderCmdkResults();
+  requestAnimationFrame(() => {
+    input.focus();
+    input.select();
+  });
+}
+
+function closeCmdk() {
+  const modal = document.getElementById('cmdk-modal');
+  const backdrop = document.getElementById('cmdk-backdrop');
+  if (!modal || !backdrop) return;
+  state.cmdkOpen = false;
+  modal.hidden = true;
+  backdrop.hidden = true;
 }
 
 function renderStackPicker() {
@@ -498,11 +884,11 @@ function renderStackPicker() {
 }
 
 const PILLAR_COLORS = {
-  P1: '#22D3EE',
+  P1: '#38BDF8',
   P2: '#F43F5E',
   P3: '#10B981',
   P4: '#F59E0B',
-  P5: '#A78BFA',
+  P5: '#C084FC',
   P6: '#60A5FA'
 };
 
@@ -695,7 +1081,7 @@ function renderTopology() {
     const lx = cx + Math.cos(mid) * labelR;
     const ly = cy + Math.sin(mid) * labelR;
     const shortLabel = (pillarMeta.get(pid)?.label || pid).split('&')[0].trim();
-    const color = PILLAR_COLORS[pid] || '#A78BFA';
+    const color = PILLAR_COLORS[pid] || '#C084FC';
     pillarLabelsSvg.push(
       `<g data-pillar-label="${escapeHtml(pid)}">` +
         `<circle cx="${(lx - 35).toFixed(1)}" cy="${(ly - 6).toFixed(1)}" r="3.5" fill="${color}" />` +
@@ -726,7 +1112,7 @@ function renderTopology() {
     if (!p) continue;
     const deg = degree.get(n.id) || 0;
     const radius = Math.min(8.5, Math.max(4.4, 3.8 + deg * 0.25));
-    const color = PILLAR_COLORS[n.pillar] || '#A78BFA';
+    const color = PILLAR_COLORS[n.pillar] || '#C084FC';
     const selectedCls = state.selectedStack.has(n.id) ? ' selected' : '';
     nodeCirclesSvg.push(
       `<g class="topo-node${selectedCls}" data-node-id="${escapeHtml(n.id)}" data-pillar="${escapeHtml(n.pillar)}" tabindex="0" role="button" aria-label="${escapeHtml(n.title)} (${escapeHtml(n.pillar)})">` +
@@ -862,6 +1248,7 @@ async function runStackCheck() {
       <span class="badge ${badgeCls}">STATUS: ${escapeHtml(r.status.toUpperCase())}</span>
       <span class="badge">Pillars: ${escapeHtml(r.covered_pillars.join(', ') || 'none')}</span>
       <span class="badge">Axes: ${escapeHtml(r.covered_axes.join(', ') || 'none')}</span>
+      <button type="button" class="card-copy-btn" id="copy-stack-cli">Copy CLI Check</button>
     </div>
     ${repairHtml}
     <div class="result-grid">
@@ -880,6 +1267,13 @@ async function runStackCheck() {
     </div>
     ${synRecHtml}
   `;
+
+  const copyCliBtn = document.getElementById('copy-stack-cli');
+  if (copyCliBtn) {
+    copyCliBtn.addEventListener('click', () => {
+      copyText(`node src/cli.mjs check-stack ${ids.join(' ')}`, 'Copied stack check CLI command');
+    });
+  }
 
   const repairBtn = document.getElementById('apply-auto-repair');
   if (repairBtn) {
@@ -907,28 +1301,76 @@ function renderRecipes() {
   selB.innerHTML = options;
   if (state.recipes.length > 1) selB.selectedIndex = 1;
 
-  document.getElementById('recipes-list').innerHTML = state.recipes
+  const listEl = document.getElementById('recipes-list');
+  listEl.innerHTML = state.recipes
     .map(
       (r) => `
       <article class="card">
-        <div class="card-meta">
-          <span class="badge badge-pillar">${escapeHtml(r.pillar_focus.join(', '))}</span>
-          <span class="badge badge-tier">${escapeHtml(r.evidence_tier)}</span>
-          <span class="badge">${escapeHtml(r.horizon_regime)}</span>
+        <div class="card-head-row">
+          <div class="card-meta">
+            <span class="badge badge-pillar">${escapeHtml(r.pillar_focus.join(', '))}</span>
+            <span class="badge badge-tier">${escapeHtml(r.evidence_tier)}</span>
+            <span class="badge">${escapeHtml(r.horizon_regime)}</span>
+          </div>
+          <button type="button" class="card-copy-btn" data-copy-recipe-cli="${escapeHtml(r.id)}">Copy CLI</button>
         </div>
         <h3>${escapeHtml(r.title)}</h3>
         <p>${escapeHtml(r.summary)}</p>
         <div class="subbox">
           <h4>Included Techniques (${r.techniques.length})</h4>
-          <ul class="clean-list">${r.techniques.map((tid) => `<li><code>${escapeHtml(tid)}</code></li>`).join('')}</ul>
+          <div class="chip-list">
+            ${r.techniques.map((tid) => `<button type="button" class="neighbor-chip" data-recipe-tech="${escapeHtml(tid)}">${escapeHtml(tid)}</button>`).join('')}
+          </div>
         </div>
         <div class="subbox">
           <h4>Tradeoffs</h4>
           <ul class="clean-list">${r.tradeoffs.map((tr) => `<li>${escapeHtml(tr)}</li>`).join('')}</ul>
         </div>
+        <div class="card-action-bar">
+          <button type="button" class="ghost-btn" data-load-recipe="${escapeHtml(r.id)}">Load in Stack Check</button>
+          ${r.proof_cmd ? `<button type="button" class="ghost-btn" data-copy-recipe-proof="${escapeHtml(r.id)}">Copy Proof Cmd</button>` : ''}
+        </div>
       </article>`
     )
     .join('');
+
+  for (const btn of listEl.querySelectorAll('[data-recipe-tech]')) {
+    btn.addEventListener('click', () => openTechniqueDrawer(btn.getAttribute('data-recipe-tech')));
+  }
+
+  for (const btn of listEl.querySelectorAll('[data-copy-recipe-cli]')) {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-copy-recipe-cli');
+      const rec = state.recipes.find((r) => r.id === id);
+      if (!rec) return;
+      const cmd = `node src/cli.mjs check-stack ${rec.techniques.join(' ')}`;
+      copyText(cmd, `Copied CLI recipe for ${rec.id}`);
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = 'Copy CLI'; }, 1200);
+    });
+  }
+
+  for (const btn of listEl.querySelectorAll('[data-copy-recipe-proof]')) {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-copy-recipe-proof');
+      const rec = state.recipes.find((r) => r.id === id);
+      if (!rec?.proof_cmd) return;
+      copyText(rec.proof_cmd, 'Copied recipe proof command');
+    });
+  }
+
+  for (const btn of listEl.querySelectorAll('[data-load-recipe]')) {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-load-recipe');
+      const rec = state.recipes.find((r) => r.id === id);
+      if (!rec) return;
+      state.selectedStack = new Set(rec.techniques);
+      renderStackPicker();
+      activateTab('stack');
+      runStackCheck();
+      showToast(`Loaded ${rec.techniques.length} techniques from ${rec.id}`);
+    });
+  }
 
   if (state.recipes.length >= 1) {
     runRecipeDiff();
@@ -962,7 +1404,8 @@ async function runRecipeDiff() {
 }
 
 function renderLabs() {
-  document.getElementById('labs-list').innerHTML = state.labs
+  const container = document.getElementById('labs-list');
+  container.innerHTML = state.labs
     .map(
       (l) => `
       <article class="card">
@@ -976,6 +1419,7 @@ function renderLabs() {
           <h4>Signature Artifacts</h4>
           <ul class="clean-list">${l.signature_artifacts.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>
         </div>
+        ${(l.key_techniques || []).length ? `<div class="chip-list">${l.key_techniques.slice(0, 6).map((tid) => `<button type="button" class="neighbor-chip" data-lab-tech="${escapeHtml(tid)}">${escapeHtml(tid)}</button>`).join('')}</div>` : ''}
         <div class="card-footer">
           <a href="${safeHttpsUrl(l.primary_url)}" target="_blank" rel="noopener noreferrer">Primary URL</a>
           <span>${escapeHtml(l.disclosure_cadence || '')}</span>
@@ -983,6 +1427,10 @@ function renderLabs() {
       </article>`
     )
     .join('');
+
+  for (const btn of container.querySelectorAll('[data-lab-tech]')) {
+    btn.addEventListener('click', () => openTechniqueDrawer(btn.getAttribute('data-lab-tech')));
+  }
 }
 
 function renderPlaybooks() {
@@ -993,9 +1441,12 @@ function renderPlaybooks() {
         .map(
           (p) => `
           <article class="card">
-            <div class="card-meta">
-              <span class="badge badge-danger">${escapeHtml(p.severity.toUpperCase())}</span>
-              <span class="badge badge-warn">${escapeHtml(p.symptom)}</span>
+            <div class="card-head-row">
+              <div class="card-meta">
+                <span class="badge badge-danger">${escapeHtml(p.severity.toUpperCase())}</span>
+                <span class="badge badge-warn">${escapeHtml(p.symptom)}</span>
+              </div>
+              <button type="button" class="card-copy-btn" data-copy-pb="${escapeHtml(p.symptom)}">Copy Diagnose CLI</button>
             </div>
             <h3>${escapeHtml(p.title)}</h3>
             <p>${escapeHtml(p.summary)}</p>
@@ -1021,12 +1472,19 @@ function renderPlaybooks() {
   for (const btn of document.querySelectorAll('[data-pb-tech]')) {
     btn.addEventListener('click', () => openTechniqueDrawer(btn.getAttribute('data-pb-tech')));
   }
+  for (const btn of document.querySelectorAll('[data-copy-pb]')) {
+    btn.addEventListener('click', () => {
+      const sym = btn.getAttribute('data-copy-pb');
+      copyText(`node src/cli.mjs diagnose ${sym}`, `Copied diagnose CLI for ${sym}`);
+    });
+  }
 }
 
 function renderProblems() {
   const filter = document.getElementById('problem-pillar').value;
   const list = filter ? state.openProblems.filter((o) => o.pillar === filter) : state.openProblems;
-  document.getElementById('problems-list').innerHTML = list.length
+  const container = document.getElementById('problems-list');
+  container.innerHTML = list.length
     ? list
         .map(
           (o) => `
@@ -1042,10 +1500,15 @@ function renderProblems() {
               <div class="subbox"><h4>Expired Assumption</h4><div style="font-size:13px;">${escapeHtml(o.expired_assumption)}</div></div>
               <div class="subbox"><h4>Model-7 Bottleneck</h4><div style="font-size:13px;">${escapeHtml(o.model7_bottleneck)}</div></div>
             </div>
+            ${(o.related_techniques || []).length ? `<div><span class="facet-label">Related Techniques: </span>${o.related_techniques.map((tid) => `<button type="button" class="neighbor-chip" data-prob-tech="${escapeHtml(tid)}">${escapeHtml(tid)}</button>`).join('')}</div>` : ''}
           </article>`
         )
         .join('')
     : '<div class="card"><h3>No open problems match this pillar</h3></div>';
+
+  for (const btn of container.querySelectorAll('[data-prob-tech]')) {
+    btn.addEventListener('click', () => openTechniqueDrawer(btn.getAttribute('data-prob-tech')));
+  }
 }
 
 function renderSources() {
@@ -1181,6 +1644,14 @@ function wireNavigation() {
     });
   }
 
+  for (const tile of document.querySelectorAll('[data-jump-tab]')) {
+    tile.addEventListener('click', () => {
+      const target = tile.getAttribute('data-jump-tab');
+      activateTab(target);
+      document.getElementById('main-workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
   for (const tab of document.querySelectorAll('.copy-tab')) {
     tab.addEventListener('click', () => {
       state.copyMode = tab.getAttribute('data-copy-mode');
@@ -1196,16 +1667,74 @@ function wireNavigation() {
 
   document.getElementById('copy-btn').addEventListener('click', () => {
     const val = document.getElementById('copy-value').textContent;
-    navigator.clipboard?.writeText(val).catch(() => {});
+    copyText(val, `Copied ${state.copyMode.toUpperCase()} command`);
     const btn = document.getElementById('copy-btn');
     btn.textContent = 'Copied';
     setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
   });
 
+  // Cmd+K trigger and modal controls
+  document.getElementById('cmdk-trigger')?.addEventListener('click', openCmdk);
+  document.getElementById('cmdk-close')?.addEventListener('click', closeCmdk);
+  document.getElementById('cmdk-backdrop')?.addEventListener('click', closeCmdk);
+  document.getElementById('cmdk-input')?.addEventListener('input', () => {
+    state.cmdkIndex = 0;
+    renderCmdkResults();
+  });
+  document.getElementById('cmdk-apply-grid')?.addEventListener('click', () => {
+    const val = document.getElementById('cmdk-input')?.value || '';
+    closeCmdk();
+    activateTab('techniques');
+    const searchInput = document.getElementById('tech-search');
+    if (searchInput) {
+      searchInput.value = val;
+      searchInput.focus();
+      fetchTechniques();
+    }
+  });
+
   document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
   document.getElementById('drawer-close').addEventListener('click', closeDrawer);
   document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
   document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (state.cmdkOpen) closeCmdk();
+      else openCmdk();
+      return;
+    }
+
+    if (state.cmdkOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCmdk();
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (state.cmdkItems.length > 0) {
+          state.cmdkIndex = (state.cmdkIndex + 1) % state.cmdkItems.length;
+          renderCmdkResults();
+        }
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (state.cmdkItems.length > 0) {
+          state.cmdkIndex = (state.cmdkIndex - 1 + state.cmdkItems.length) % state.cmdkItems.length;
+          renderCmdkResults();
+        }
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        state.cmdkItems[state.cmdkIndex]?.action();
+        return;
+      }
+      return;
+    }
+
     if (e.key === 'Escape') {
       closeDrawer();
       return;
@@ -1215,7 +1744,12 @@ function wireNavigation() {
       if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
         e.preventDefault();
         activateTab('techniques');
-        document.getElementById('tech-search')?.focus();
+        const input = document.getElementById('tech-search');
+        if (input) {
+          input.focus();
+          input.classList.add('flash-focus');
+          setTimeout(() => input.classList.remove('flash-focus'), 550);
+        }
       }
     }
   });
@@ -1293,6 +1827,7 @@ async function bootstrap() {
   state.taxonomy = taxonomy;
   state.stats = stats;
   state.techniques = searchRes.results || [];
+  state.filteredTechniques = state.techniques;
   state.recipes = recipesRes.recipes || [];
   state.playbooks = playbooksRes.playbooks || [];
   state.openProblems = problemsRes.open_problems || [];
@@ -1302,6 +1837,7 @@ async function bootstrap() {
 
   renderMetaBar();
   populateSelects();
+  renderQuickFilterPills(state.techniques);
   renderTechniques(state.techniques, searchRes.total || state.techniques.length);
   renderStackPicker();
   renderTopology();

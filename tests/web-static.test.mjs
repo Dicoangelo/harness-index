@@ -20,9 +20,23 @@ describe('Web workbench static & DOM contract', () => {
     assert.match(html, /id="footer-version"/);
   });
 
-  it('includes all DOM hooks required by v0.4.0 workbench controls', () => {
+  it('includes all DOM hooks required by v0.4.0 and Black Amethyst v5 workbench controls', () => {
     const requiredIds = [
       'meta-rev',
+      'meta-techniques',
+      'meta-edges',
+      'meta-recipes',
+      'meta-playbooks',
+      'meta-problems',
+      'meta-sources',
+      'meta-labs',
+      'meta-seal',
+      'cmdk-trigger',
+      'cmdk-modal',
+      'cmdk-input',
+      'cmdk-results',
+      'pillar-pills',
+      'tier-pills',
       'tech-search',
       'tech-sort',
       'topology-title',
@@ -33,20 +47,36 @@ describe('Web workbench static & DOM contract', () => {
       'run-recommend',
       'recommend-output',
       'stats-strip',
+      'toast-region',
       'footer-version'
     ];
     for (const id of requiredIds) {
       assert.ok(html.includes(`id="${id}"`), `Missing id="${id}" in web/index.html`);
     }
+    // Unified ecosystem topbar links
+    assert.match(html, /class="eco-topbar"/);
+    assert.match(html, /https:\/\/www\.metaventionsai\.com\//);
+    assert.match(html, /https:\/\/horizon\.metaventionsai\.com\//);
+    assert.match(html, /https:\/\/hq\.metaventionsai\.com\//);
+    assert.match(html, /Instrument\+Serif/);
+    assert.match(html, /JetBrains\+Mono/);
   });
 
-  it('wires WebCrypto Merkle proof verifier, auto-repair, recommender, and deep-linking in web/app.js', () => {
+  it('wires WebCrypto Merkle proof verifier, auto-repair, recommender, Cmd+K spotlight, copy ergonomics, and deep-linking in web/app.js', () => {
     assert.match(js, /verifyMerkleProofBrowser/);
     assert.match(js, /\/api\/v1\/merkle-proof\/technique\//);
     assert.match(js, /\/api\/v1\/recommend-stack/);
     assert.match(js, /\/api\/v1\/stats/);
     assert.match(js, /apply-auto-repair/);
     assert.match(js, /applyUrlHash/);
+    assert.match(js, /openCmdk/);
+    assert.match(js, /renderQuickFilterPills/);
+    assert.match(js, /buildTechniqueCitation/);
+    assert.match(css, /\.eco-topbar/);
+    assert.match(css, /\.telemetry-ribbon/);
+    assert.match(css, /\.cmdk-modal/);
+    assert.match(css, /\.filter-pill/);
+    assert.match(css, /tabular-nums/);
     assert.match(css, /\.recommender-card/);
     assert.match(css, /\.stats-grid/);
     assert.match(css, /\.repair-bar/);
