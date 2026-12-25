@@ -43,7 +43,7 @@ observations:
     locator: "Abstract"
   - claim: "Nature 2024 landmark establishes tail erosion and irreversible distribution collapse under recursive synthetic training."
     metric: "Nature 631, 755-759 (2024)"
-    source_url: "https://www.nature.com/articles/s41586-024-07566-y"
+    source_url: "https://doi.org/10.1038/s41586-024-07566-y"
     locator: "Abstract"
 ---
 

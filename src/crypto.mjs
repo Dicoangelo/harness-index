@@ -37,6 +37,23 @@ export function sha256Bytes(input) {
   return crypto.createHash('sha256').update(buf).digest();
 }
 
+function sortMerkleEntries(entries) {
+  return [...(entries || [])].sort((a, b) => {
+    const ka = `${a.kind}:${a.id}`;
+    const kb = `${b.kind}:${b.id}`;
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
+}
+
+export function computeMerkleLeafBytes(entry) {
+  const leafPayload = jcsStringify({
+    id: entry.id,
+    kind: entry.kind,
+    sha256: entry.sha256
+  });
+  return sha256Bytes(Buffer.concat([Buffer.from([0x00]), Buffer.from(leafPayload, 'utf8')]));
+}
+
 /**
  * Domain-separated SHA-256 Merkle root (RFC 6962 construction):
  * - Leaf:     SHA-256(0x00 || UTF-8(jcsStringify({ kind, id, sha256 })))
@@ -45,24 +62,13 @@ export function sha256Bytes(input) {
  * - Empty:    SHA-256(0x02)
  */
 export function computeMerkleRoot(entries) {
-  const sorted = [...entries].sort((a, b) => {
-    const ka = `${a.kind}:${a.id}`;
-    const kb = `${b.kind}:${b.id}`;
-    return ka < kb ? -1 : ka > kb ? 1 : 0;
-  });
+  const sorted = sortMerkleEntries(entries);
 
   if (sorted.length === 0) {
     return sha256Hex(Buffer.from([0x02]));
   }
 
-  let level = sorted.map((entry) => {
-    const leafPayload = jcsStringify({
-      id: entry.id,
-      kind: entry.kind,
-      sha256: entry.sha256
-    });
-    return sha256Bytes(Buffer.concat([Buffer.from([0x00]), Buffer.from(leafPayload, 'utf8')]));
-  });
+  let level = sorted.map((entry) => computeMerkleLeafBytes(entry));
 
   while (level.length > 1) {
     const next = [];
@@ -77,6 +83,92 @@ export function computeMerkleRoot(entries) {
   }
 
   return level[0].toString('hex');
+}
+
+/**
+ * Generate an O(log N) RFC 6962 Merkle inclusion proof for a single entry (kind, id).
+ * Odd tail nodes promoted unchanged emit no sibling at that level, matching computeMerkleRoot.
+ */
+export function generateMerkleProof(entries, kind, id) {
+  const sorted = sortMerkleEntries(entries);
+  const leafIndex = sorted.findIndex((e) => e.kind === kind && e.id === id);
+  if (leafIndex === -1) return null;
+
+  let level = sorted.map((entry) => computeMerkleLeafBytes(entry));
+  const leafHash = level[leafIndex].toString('hex');
+  const proof = [];
+  let idx = leafIndex;
+
+  while (level.length > 1) {
+    if (idx % 2 === 0) {
+      if (idx + 1 < level.length) {
+        proof.push({ position: 'right', hash: level[idx + 1].toString('hex') });
+      }
+    } else {
+      proof.push({ position: 'left', hash: level[idx - 1].toString('hex') });
+    }
+
+    const next = [];
+    for (let i = 0; i < level.length; i += 2) {
+      if (i + 1 < level.length) {
+        next.push(sha256Bytes(Buffer.concat([Buffer.from([0x01]), level[i], level[i + 1]])));
+      } else {
+        next.push(level[i]);
+      }
+    }
+    level = next;
+    idx = Math.floor(idx / 2);
+  }
+
+  const target = sorted[leafIndex];
+  return {
+    construction: 'SHA-256-RFC6962-0x00-0x01',
+    entry: {
+      kind: target.kind,
+      id: target.id,
+      path: target.path || null,
+      sha256: target.sha256
+    },
+    leaf_index: leafIndex,
+    tree_size: sorted.length,
+    leaf_hash: leafHash,
+    proof,
+    merkle_root: level[0].toString('hex')
+  };
+}
+
+/**
+ * Verify an RFC 6962 Merkle inclusion proof against an expected Merkle root.
+ */
+export function verifyMerkleProof(entry, proof, expectedRoot) {
+  if (!entry || typeof entry.kind !== 'string' || typeof entry.id !== 'string' || typeof entry.sha256 !== 'string') {
+    return { valid: false, error: 'Invalid entry object (requires kind, id, sha256)' };
+  }
+  if (!Array.isArray(proof)) {
+    return { valid: false, error: 'Proof must be an array' };
+  }
+  let cur = computeMerkleLeafBytes(entry);
+  const leafHash = cur.toString('hex');
+  for (let i = 0; i < proof.length; i += 1) {
+    const step = proof[i];
+    if (!step || (step.position !== 'left' && step.position !== 'right') || !/^[0-9a-f]{64}$/i.test(String(step.hash || ''))) {
+      return { valid: false, error: `Invalid proof step at index ${i}` };
+    }
+    const sibling = Buffer.from(step.hash, 'hex');
+    if (step.position === 'left') {
+      cur = sha256Bytes(Buffer.concat([Buffer.from([0x01]), sibling, cur]));
+    } else {
+      cur = sha256Bytes(Buffer.concat([Buffer.from([0x01]), cur, sibling]));
+    }
+  }
+  const computedRoot = cur.toString('hex');
+  return {
+    valid: computedRoot === String(expectedRoot || '').toLowerCase(),
+    leaf_hash: leafHash,
+    computed_root: computedRoot,
+    expected_root: expectedRoot,
+    steps: proof.length
+  };
 }
 
 const ED25519_PKCS8_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');

@@ -22,6 +22,9 @@ export function startServer({
 
   const handler = createRequestHandler(store, { distApiDir, staticDir });
   const server = http.createServer(handler);
+  server.requestTimeout = 30_000;
+  server.headersTimeout = 15_000;
+  server.keepAliveTimeout = 5_000;
 
   return new Promise((resolve, reject) => {
     server.on('error', reject);
@@ -39,8 +42,18 @@ function isMainModule() {
 
 if (isMainModule()) {
   startServer()
-    .then(({ host, port, store }) => {
+    .then(({ server, host, port, store }) => {
       console.log(`harness-index listening on http://${host}:${port} (store=${store.kind})`);
+      const shutdown = (signal) => {
+        console.log(`Received ${signal}, shutting down harness-index cleanly...`);
+        server.close(() => {
+          store.close();
+          process.exit(0);
+        });
+        setTimeout(() => process.exit(1), 5000).unref();
+      };
+      process.on('SIGINT', () => shutdown('SIGINT'));
+      process.on('SIGTERM', () => shutdown('SIGTERM'));
     })
     .catch((err) => {
       console.error(err);

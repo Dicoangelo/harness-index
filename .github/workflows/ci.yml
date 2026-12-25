@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Validate, Build, Seal & Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Verify zero npm dependencies invariant
+        run: |
+          node -e '
+            const pkg = JSON.parse(require("fs").readFileSync("package.json", "utf8"));
+            if (Object.keys(pkg.dependencies || {}).length !== 0 || Object.keys(pkg.devDependencies || {}).length !== 0) {
+              console.error("Zero-dependency invariant violated!");
+              process.exit(1);
+            }
+            console.log("ZERO_DEPS OK");
+          '
+
+      - name: Validate corpus, DAG invariants & hygiene
+        run: npm run check
+
+      - name: Build SQLite FTS5, bundle, API artifacts & Ed25519 seal
+        run: npm run build
+
+      - name: Verify offline Ed25519 + Merkle manifest seal
+        run: npm run verify
+
+      - name: Verify per-entry RFC 6962 Merkle inclusion proof
+        run: node verify.mjs dist/api/v1/manifest.json --merkle-proof technique:p1-pindrop-cryptographic-context-capsules
+
+      - name: Run full zero-dependency node:test suite
+        run: npm test

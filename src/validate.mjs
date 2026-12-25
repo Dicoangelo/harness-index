@@ -130,6 +130,12 @@ export function validateCorpus(rootDir, { minIsolatedCheck = 5 } = {}) {
     if (fm.proof_cmd !== undefined && fm.proof_cmd !== null && !isNonEmptyString(fm.proof_cmd)) {
       errors.push(`${doc.relPath}.proof_cmd: must be a non-empty string if provided`);
     }
+    if (fm.tags !== undefined && (!Array.isArray(fm.tags) || fm.tags.some((t) => !isNonEmptyString(t)))) {
+      errors.push(`${doc.relPath}.tags: must be an array of non-empty strings if provided`);
+    }
+    if (fm.aliases !== undefined && (!Array.isArray(fm.aliases) || fm.aliases.some((a) => !isNonEmptyString(a)))) {
+      errors.push(`${doc.relPath}.aliases: must be an array of non-empty strings if provided`);
+    }
     if (doc.body.trim().length < 20) {
       warnings.push(`${doc.relPath}: markdown body is very short`);
     }
@@ -261,6 +267,7 @@ export function validateCorpus(rootDir, { minIsolatedCheck = 5 } = {}) {
   for (const id of techniqueIds) degree.set(id, 0);
 
   const edgeKeys = new Set();
+  const parsedEdges = [];
   for (const doc of corpus.techniques) {
     const fm = doc.frontmatter;
     if (Array.isArray(fm.labs)) {
@@ -296,9 +303,62 @@ export function validateCorpus(rootDir, { minIsolatedCheck = 5 } = {}) {
           }
           seenTargets.add(target);
           edgeKeys.add(`${fm.id}|${rel}|${target}`);
+          parsedEdges.push({ source: fm.id, relation: rel, target });
           degree.set(fm.id, (degree.get(fm.id) || 0) + 1);
           degree.set(target, (degree.get(target) || 0) + 1);
         }
+      }
+    }
+  }
+
+  // Pass 2b: formal DAG cycle checks for directed acyclic relations (requires, evolved_from)
+  const checkAcyclic = (relation) => {
+    const adj = new Map();
+    for (const e of parsedEdges) {
+      if (e.relation !== relation) continue;
+      if (!adj.has(e.source)) adj.set(e.source, []);
+      adj.get(e.source).push(e.target);
+    }
+    const color = new Map(); // 0=unvisited, 1=visiting, 2=visited
+    const stack = [];
+    const dfs = (node) => {
+      color.set(node, 1);
+      stack.push(node);
+      for (const next of adj.get(node) || []) {
+        const c = color.get(next) || 0;
+        if (c === 1) {
+          const cycleStart = stack.indexOf(next);
+          const cyclePath = [...stack.slice(cycleStart), next].join(' -> ');
+          errors.push(`graph: cycle detected in "${relation}" relation: ${cyclePath}`);
+        } else if (c === 0) {
+          dfs(next);
+        }
+      }
+      stack.pop();
+      color.set(node, 2);
+    };
+    for (const id of techniqueIds) {
+      if ((color.get(id) || 0) === 0) dfs(id);
+    }
+  };
+  checkAcyclic('requires');
+  checkAcyclic('evolved_from');
+
+  // Pass 2c: contradictory edge pairs (conflicts_with vs requires / synergizes_with on the same unordered pair)
+  const conflictPairs = new Set();
+  for (const e of parsedEdges) {
+    if (e.relation === 'conflicts_with') {
+      conflictPairs.add([e.source, e.target].sort().join('|'));
+    }
+  }
+  const reportedContradictions = new Set();
+  for (const e of parsedEdges) {
+    if (e.relation === 'requires' || e.relation === 'synergizes_with') {
+      const pairKey = [e.source, e.target].sort().join('|');
+      const errKey = `${e.relation}|${pairKey}`;
+      if (conflictPairs.has(pairKey) && !reportedContradictions.has(errKey)) {
+        reportedContradictions.add(errKey);
+        errors.push(`graph: contradictory "${e.relation}" and "conflicts_with" edges between "${e.source}" and "${e.target}"`);
       }
     }
   }
@@ -316,8 +376,27 @@ export function validateCorpus(rootDir, { minIsolatedCheck = 5 } = {}) {
     if (!Array.isArray(fm.techniques) || fm.techniques.length === 0) {
       errors.push(`${doc.relPath}: techniques must be a non-empty array`);
     } else {
+      const recipeSet = new Set();
       for (const tid of fm.techniques) {
-        if (!techniqueIds.has(tid)) errors.push(`${doc.relPath}.techniques: unknown technique id "${tid}"`);
+        if (!techniqueIds.has(tid)) {
+          errors.push(`${doc.relPath}.techniques: unknown technique id "${tid}"`);
+        } else {
+          recipeSet.add(tid);
+        }
+      }
+      // Recipe stack cleanliness invariant: zero internal conflicts and zero missing prerequisites
+      const seenConflict = new Set();
+      for (const e of parsedEdges) {
+        if (e.relation === 'conflicts_with' && recipeSet.has(e.source) && recipeSet.has(e.target)) {
+          const pk = [e.source, e.target].sort().join('|');
+          if (!seenConflict.has(pk)) {
+            seenConflict.add(pk);
+            errors.push(`${doc.relPath}: recipe stack conflict between "${e.source}" and "${e.target}"`);
+          }
+        }
+        if (e.relation === 'requires' && recipeSet.has(e.source) && !recipeSet.has(e.target)) {
+          errors.push(`${doc.relPath}: recipe technique "${e.source}" requires missing prerequisite "${e.target}"`);
+        }
       }
     }
     if (fm.lab_id && !labIds.has(fm.lab_id)) {

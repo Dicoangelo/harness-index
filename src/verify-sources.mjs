@@ -104,10 +104,11 @@ async function checkWebUrl(url, timeoutMs = 12000) {
     }
   };
 
-  try {
+  const transientStatuses = new Set([429, 502, 503, 504]);
+  const tryOnce = async () => {
     const head = await attempt('HEAD');
     if (head.ok) return { url, method: 'HEAD', status: head.status, ok: true };
-    if (head.status === 405 || head.status === 403 || head.status === 400 || head.status === 303) {
+    if (head.status === 405 || head.status === 403 || head.status === 400 || head.status === 303 || transientStatuses.has(head.status)) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -115,7 +116,7 @@ async function checkWebUrl(url, timeoutMs = 12000) {
           method: 'GET',
           redirect: 'follow',
           signal: controller.signal,
-          headers: { 'User-Agent': 'harness-index-source-verifier/0.1' }
+          headers: { 'User-Agent': 'harness-index-source-verifier/0.4' }
         });
         const ok = res.status >= 200 && res.status < 400;
         return { url, method: 'GET', status: res.status, ok };
@@ -124,6 +125,13 @@ async function checkWebUrl(url, timeoutMs = 12000) {
       }
     }
     return { url, method: 'HEAD', status: head.status, ok: false };
+  };
+
+  try {
+    const first = await tryOnce();
+    if (first.ok || !transientStatuses.has(first.status)) return first;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return await tryOnce();
   } catch (err) {
     return { url, method: 'HEAD', status: 0, ok: false, error: err instanceof Error ? err.message : String(err) };
   }
@@ -136,10 +144,17 @@ export async function verifySourcesFile(sourcesPath, { outPath = null } = {}) {
   const webSources = sources.filter((s) => !s.arxiv_id);
 
   const arxivResults = await verifyArxivBatch(arxivSources.map((s) => s.arxiv_id));
-  const webResults = [];
-  for (const s of webSources) {
-    webResults.push(await checkWebUrl(s.url));
+  const webResults = new Array(webSources.length);
+  const concurrency = 8;
+  let cursor = 0;
+  async function worker() {
+    while (cursor < webSources.length) {
+      const idx = cursor;
+      cursor += 1;
+      webResults[idx] = await checkWebUrl(webSources[idx].url);
+    }
   }
+  await Promise.all(Array.from({ length: Math.min(concurrency, webSources.length) }, () => worker()));
 
   const arxivPassed = arxivResults.filter((r) => r.ok).length;
   const webPassed = webResults.filter((r) => r.ok).length;

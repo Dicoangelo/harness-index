@@ -1,0 +1,36 @@
+name: Live Source Citation Check
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-sources:
+    name: Verify all arXiv & HTTPS primary citations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build sources.json
+        run: npm run build
+
+      - name: Verify live sources
+        run: npm run verify:sources
+
+      - name: Upload source verification receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-sources-receipt
+          path: verify-sources-receipt.json
+          retention-days: 30

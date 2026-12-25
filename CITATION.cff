@@ -2,9 +2,9 @@ cff-version: 1.2.0
 message: "If you use Harness Index or its signed agent harness corpus, please cite it as below."
 title: "Harness Index: Ed25519-Signed Agent Harness Index & Typed Lite-Graph"
 type: software
-version: "0.3.1"
-date-released: "2026-12-22"
-doi: "10.5281/zenodo.25546563"
+version: "0.4.0"
+date-released: "2026-12-25"
+doi: "10.5281/zenodo.25546562"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25546562"
@@ -28,4 +28,4 @@ keywords:
   - ed25519
   - merkle-tree
   - verification
-abstract: "Zero-dependency Node.js agent harness index signed with Ed25519, JCS canonical JSON, and RFC 6962 Merkle proofs: 78 primary-source techniques, 414 typed lite-graph edges, 89/89 live-verified citations, and 14 remote Streamable HTTP MCP tools."
+abstract: "Zero-dependency Node.js agent harness index signed with Ed25519, JCS canonical JSON, and RFC 6962 per-entry Merkle proofs: 81 primary-source techniques, 436 typed lite-graph edges, conflict-free stack recommender, corpus graph analytics, 97/97 live-verified citations, 17 remote Streamable HTTP MCP tools, 4 resources, and 3 workflow prompts."

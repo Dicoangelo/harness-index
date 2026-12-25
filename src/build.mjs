@@ -212,6 +212,10 @@ function buildLlmsTxt({ version, counts, taxonomy, baseUrl }) {
     `- Manifest (Ed25519 + Merkle sealed): ${baseUrl}/api/v1/manifest.json`,
     `- Full Index (JSONL): ${baseUrl}/api/v1/index.jsonl`,
     `- Lite-Graph (typed edges): ${baseUrl}/api/v1/graph.json`,
+    `- Corpus & Graph Stats: ${baseUrl}/api/v1/stats`,
+    `- Stack Recommender: ${baseUrl}/api/v1/recommend-stack?symptoms=silent-livelock`,
+    `- Per-Entry Merkle Proof: ${baseUrl}/api/v1/merkle-proof/technique/p1-meta-vengine-mlock-lease`,
+    `- Health & Seal Telemetry: ${baseUrl}/api/v1/health`,
     `- Sources Bibliography: ${baseUrl}/api/v1/sources.json`,
     `- OpenAPI 3.1 Spec: ${baseUrl}/api/v1/openapi.json`,
     `- Interactive API Docs (Scalar): ${baseUrl}/docs/`,
@@ -228,6 +232,7 @@ function buildLlmsTxt({ version, counts, taxonomy, baseUrl }) {
     '- Command HQ & Zero-Upload Auditor: https://hq.metaventionsai.com/',
     '- SeamForge v0.3.0 (Lean 4.12 + Z3 + SymPy + Stim + CalculiX): https://github.com/Dicoangelo/seamforge',
     '- PinForge v1.6.0 (C++17 qLDPC Cavity-OSD + 7B Triton/MLX KV-cache): https://github.com/Dicoangelo/pinforge',
+    '- PinDrop v1.0.0 (Cryptographic <8 KB Ed25519 + Merkle context capsules): https://github.com/Dicoangelo/pindrop',
     '',
     '## Six Pillars',
     ...taxonomy.pillars.map(
@@ -252,26 +257,35 @@ function buildAgentsPlaybook({ version, counts, baseUrl }) {
     '- Local MCP (stdio): `npm run mcp`',
     '- Offline Seal Verification: `node verify.mjs dist/api/v1/manifest.json`',
     '',
-    '## 14 Read-Only MCP Tools',
+    '## 17 Read-Only MCP Tools',
     '1. `get_manifest`: return signed manifest summary, counts, and seal metadata',
     '2. `verify_manifest_seal`: recompute RFC 8785 JCS, Merkle root, and Ed25519 signature',
-    '3. `search_techniques`: filter by `q` (alias `query`), `pillar`, `category`, `horizon_regime`, `evidence_tier`, `verdict`, `symptom`, `has_proof`, `limit`',
-    '4. `get_technique`: fetch full technique markdown record, observations, and typed neighbors',
-    '5. `check_stack`: check a list of technique IDs for conflicts, missing prerequisites, and synergies',
-    '6. `trace_lineage`: trace directed `evolved_from`, `requires`, `synergizes_with`, and `conflicts_with` paths',
-    '7. `diagnose_symptom`: map any of 12 Model-7 failure symptoms to playbooks, mitigations, and open problems',
-    '8. `list_recipes`: list frontier harness stack recipes',
-    '9. `get_recipe`: fetch a single recipe specification',
-    '10. `diff_recipes`: compare two recipes side by side with stack check reports',
-    '11. `list_playbooks`: list failure-mode triage playbooks',
-    '12. `list_open_problems`: list expired assumptions and Model-7 bottlenecks',
-    '13. `list_labs`: list frontier lab and open-source project dossiers',
-    '14. `get_lab`: fetch a single lab dossier',
+    '3. `get_merkle_proof`: generate and verify an O(log N) RFC 6962 Merkle inclusion proof for any entry (`kind`, `id`)',
+    '4. `get_corpus_stats`: return pillar/tier/verdict/symptom distributions, proof coverage, and DAG/hub graph metrics',
+    '5. `search_techniques`: filter by `q` (alias `query`), `pillar`, `category`, `horizon_regime`, `evidence_tier`, `verdict`, `symptom`, `tag`, `has_proof`, `sort` (`id|relevance|tier`), `offset`, `limit`',
+    '6. `get_technique`: fetch full technique markdown record, observations, and typed neighbors',
+    '7. `check_stack`: check a list of technique IDs for conflicts, direct + transitive missing prerequisites, auto-repaired stack, and recommended synergies',
+    '8. `recommend_stack`: compute a conflict-free, prerequisite-closed harness stack for target symptoms, pillar, horizon regime, or optimization axes',
+    '9. `trace_lineage`: trace directed `evolved_from`, `requires`, `synergizes_with`, and `conflicts_with` paths',
+    '10. `diagnose_symptom`: map any of 13 Model-7 failure symptoms to playbooks, mitigations, and open problems',
+    '11. `list_recipes`: list frontier harness stack recipes',
+    '12. `get_recipe`: fetch a single recipe specification',
+    '13. `diff_recipes`: compare two recipes side by side with stack check reports',
+    '14. `list_playbooks`: list failure-mode triage playbooks',
+    '15. `list_open_problems`: list expired assumptions and Model-7 bottlenecks',
+    '16. `list_labs`: list frontier lab and open-source project dossiers',
+    '17. `get_lab`: fetch a single lab dossier',
     '',
-    '## 3 MCP Resources',
+    '## 4 MCP Resources',
     '- `harness://manifest`',
     '- `harness://agents-playbook`',
     '- `harness://lite-graph`',
+    '- `harness://taxonomy`',
+    '',
+    '## 3 MCP Prompts',
+    '- `audit_harness_stack`: guided workflow to check compatibility, auto-repair prerequisites, and verify provenance for a proposed stack',
+    '- `triage_model7_failure`: structured diagnostic workflow mapping a failure symptom to playbooks, mitigations, and recommended stacks',
+    '- `design_frontier_harness`: end-to-end architecture synthesis for a target horizon regime and optimization axes',
     '',
     '## Citation Discipline',
     '- Every observation includes `source_url` (`https://`) and `locator`. Cite both.',
@@ -282,7 +296,8 @@ function buildAgentsPlaybook({ version, counts, baseUrl }) {
     '- The Convergence Horizon: https://horizon.metaventionsai.com/',
     '- Command HQ & Zero-Upload Auditor: https://hq.metaventionsai.com/',
     '- SeamForge v0.3.0: https://github.com/Dicoangelo/seamforge',
-    '- PinForge v1.6.0: https://github.com/Dicoangelo/pinforge'
+    '- PinForge v1.6.0: https://github.com/Dicoangelo/pinforge',
+    '- PinDrop v1.0.0: https://github.com/Dicoangelo/pindrop'
   ].join('\n') + '\n';
 }
 
@@ -327,6 +342,7 @@ function buildSqliteDatabase(dbPath, { taxonomy, techniques, edges, recipes, pla
       horizon_regimes,
       optimizes,
       tags,
+      aliases,
       tokenize = 'unicode61'
     );
 
@@ -353,8 +369,8 @@ function buildSqliteDatabase(dbPath, { taxonomy, techniques, edges, recipes, pla
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insertFts = db.prepare(`
-    INSERT INTO techniques_fts (id, title, summary, body, category, pillar, symptoms, horizon_regimes, optimizes, tags)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO techniques_fts (id, title, summary, body, category, pillar, symptoms, horizon_regimes, optimizes, tags, aliases)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   for (const t of techniques) {
     insertTech.run(
@@ -379,7 +395,8 @@ function buildSqliteDatabase(dbPath, { taxonomy, techniques, edges, recipes, pla
       t.symptoms.join(' '),
       t.horizon_regimes.join(' '),
       t.optimizes.join(' '),
-      t.tags.join(' ')
+      t.tags.join(' '),
+      (t.aliases || []).join(' ')
     );
   }
 
@@ -432,7 +449,7 @@ function copyDirRecursive(src, dst) {
   }
 }
 
-export function buildIndex(rootDir, { baseUrl = 'https://index.metaventionsai.com' } = {}) {
+export function buildIndex(rootDir, { baseUrl = 'https://index.metaventionsai.com', distDir: customDistDir = null, writeSourcesMd = true } = {}) {
   const validation = validateCorpus(rootDir);
   if (!validation.ok) {
     const msg = `Cannot build invalid corpus (${validation.errors.length} errors):\n${validation.errors.map((e) => `  - ${e}`).join('\n')}`;
@@ -472,7 +489,7 @@ export function buildIndex(rootDir, { baseUrl = 'https://index.metaventionsai.co
     sources: sources.length
   };
 
-  const distDir = path.join(rootDir, 'dist');
+  const distDir = customDistDir ? path.resolve(customDistDir) : path.join(rootDir, 'dist');
   const apiDir = path.join(distDir, 'api', 'v1');
   const distWebDir = path.join(distDir, 'web');
   fs.rmSync(distDir, { recursive: true, force: true });
@@ -524,7 +541,9 @@ export function buildIndex(rootDir, { baseUrl = 'https://index.metaventionsai.co
   const sourcesMd = buildSourcesMarkdown(sources, version);
   fs.writeFileSync(path.join(distDir, 'llms.txt'), llmsTxt, 'utf8');
   fs.writeFileSync(path.join(distDir, 'AGENTS.md'), agentsPlaybook, 'utf8');
-  fs.writeFileSync(path.join(rootDir, 'SOURCES.md'), sourcesMd, 'utf8');
+  if (writeSourcesMd) {
+    fs.writeFileSync(path.join(rootDir, 'SOURCES.md'), sourcesMd, 'utf8');
+  }
 
   // Merkle entries over all canonical corpus markdown files
   const merkleEntries = allRecords

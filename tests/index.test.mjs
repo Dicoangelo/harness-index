@@ -137,44 +137,43 @@ describe('Crypto canonicalization, Merkle seal & offline verifier', () => {
   });
 
   it('builds dist artifacts, verifies clean seal (exit 0), and rejects 1-byte tamper (exit 1)', () => {
-    const build = buildIndex(ROOT_DIR);
-    assert.ok(build.counts.techniques >= 3);
-
-    const manifestPath = path.join(ROOT_DIR, 'dist', 'api', 'v1', 'manifest.json');
-    const clean = verifyManifestFile(manifestPath);
-    assert.equal(clean.valid, true, JSON.stringify(clean.checks));
-
-    const cliOk = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), manifestPath], { encoding: 'utf8' });
-    assert.equal(cliOk.status, 0, cliOk.stderr);
-    assert.match(cliOk.stdout, /VERIFIED INDEX SEAL/);
-
-    // Copy dist/api/v1 into tmp and flip 1 byte in index.jsonl and in manifest.json
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hi-tamper-'));
     try {
-      const apiCopy = path.join(tmp, 'api', 'v1');
-      fs.mkdirSync(apiCopy, { recursive: true });
-      fs.cpSync(path.join(ROOT_DIR, 'dist', 'api', 'v1'), apiCopy, { recursive: true });
+      const isolatedDist = path.join(tmp, 'dist');
+      const build = buildIndex(ROOT_DIR, { distDir: isolatedDist, writeSourcesMd: false });
+      assert.ok(build.counts.techniques >= 81);
 
-      const cleanCopy = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), path.join(apiCopy, 'manifest.json'), '--artifacts-only'], { encoding: 'utf8' });
-      assert.equal(cleanCopy.status, 0);
+      const manifestPath = path.join(isolatedDist, 'api', 'v1', 'manifest.json');
+      const clean = verifyManifestFile(manifestPath, { artifactsOnly: true });
+      assert.equal(clean.valid, true, JSON.stringify(clean.checks));
 
+      const cliOk = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), manifestPath, '--artifacts-only'], { encoding: 'utf8' });
+      assert.equal(cliOk.status, 0, cliOk.stderr);
+      assert.match(cliOk.stdout, /VERIFIED INDEX SEAL/);
+
+      // Also verify the live dist/ manifest including corpus source hashes
+      const liveManifest = path.join(ROOT_DIR, 'dist', 'api', 'v1', 'manifest.json');
+      const liveClean = verifyManifestFile(liveManifest);
+      assert.equal(liveClean.valid, true, JSON.stringify(liveClean.checks));
+
+      const apiCopy = path.join(isolatedDist, 'api', 'v1');
       // Tamper 1 byte in index.jsonl
       const jsonlPath = path.join(apiCopy, 'index.jsonl');
-      const buf = fs.readFileSync(jsonlPath);
+      const origJsonl = fs.readFileSync(jsonlPath);
+      const buf = Buffer.from(origJsonl);
       buf[5] = buf[5] === 0x61 ? 0x62 : 0x61;
       fs.writeFileSync(jsonlPath, buf);
 
-      const tamperedArtifact = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), path.join(apiCopy, 'manifest.json'), '--artifacts-only'], { encoding: 'utf8' });
+      const tamperedArtifact = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), manifestPath, '--artifacts-only'], { encoding: 'utf8' });
       assert.equal(tamperedArtifact.status, 1);
 
       // Restore index.jsonl and tamper 1 byte in manifest.json signed_payload
-      fs.copyFileSync(path.join(ROOT_DIR, 'dist', 'api', 'v1', 'index.jsonl'), jsonlPath);
-      const manifestCopyPath = path.join(apiCopy, 'manifest.json');
-      const mObj = JSON.parse(fs.readFileSync(manifestCopyPath, 'utf8'));
+      fs.writeFileSync(jsonlPath, origJsonl);
+      const mObj = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
       mObj.signed_payload.version = '0.1.1';
-      fs.writeFileSync(manifestCopyPath, JSON.stringify(mObj, null, 2));
+      fs.writeFileSync(manifestPath, JSON.stringify(mObj, null, 2));
 
-      const tamperedManifest = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), manifestCopyPath, '--artifacts-only'], { encoding: 'utf8' });
+      const tamperedManifest = spawnSync(process.execPath, [path.join(ROOT_DIR, 'verify.mjs'), manifestPath, '--artifacts-only'], { encoding: 'utf8' });
       assert.equal(tamperedManifest.status, 1);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
@@ -227,16 +226,19 @@ describe('SQLite FTS5 vs MemoryStore parity & CLI', () => {
         memory.diffRecipes('metaventions-boundarycore-mlock-stack', 'frontier-alpha-quant-harness')
       );
       assert.equal(verifyManifestSeal(sqlite.getManifest()).valid, true);
-      assert.equal(sqlite.getManifest().signed_payload.version, '0.3.0');
+      assert.equal(sqlite.getManifest().signed_payload.version, '0.4.0');
       assert.equal(sqlite.getManifest().signed_payload.base_url, 'https://index.metaventionsai.com');
-      assert.equal(sqlite.getGraph().nodes.length, 78);
-      assert.equal(sqlite.getGraph().edges.length, 414);
+      assert.equal(sqlite.getGraph().nodes.length, 81);
+      assert.equal(sqlite.getGraph().edges.length, 436);
       assert.equal(sqlite.listPlaybooks().length, 11);
       assert.deepEqual(
         sqlite.diagnoseSymptom('pre-trust-hook-poisoning'),
         memory.diagnoseSymptom('pre-trust-hook-poisoning')
       );
       assert.equal(sqlite.diagnoseSymptom('pre-trust-hook-poisoning').playbooks.length, 1);
+      assert.ok(sqlite.getTechnique('p1-pindrop-cryptographic-context-capsules'));
+      assert.ok(sqlite.getTechnique('p3-seamforge-formal-physical-compiler'));
+      assert.ok(sqlite.getTechnique('p6-pinforge-cross-silo-sealed-rd'));
       assert.ok(sqlite.getTechnique('p3-ai-hulud-pre-trust-hook-firewall'));
       assert.ok(sqlite.getTechnique('p6-empirical-harness-tax-telemetry'));
       assert.ok(sqlite.getTechnique('p3-vharness-microkernel-verus'));
@@ -283,7 +285,7 @@ describe('SQLite FTS5 vs MemoryStore parity & CLI', () => {
 });
 
 describe('HTTP REST API, Scalar /docs/, and Remote Streamable HTTP MCP', () => {
-  it('serves all REST endpoints, /docs/, workbench, and 14 MCP tools + 3 resources', async () => {
+  it('serves all REST endpoints, /docs/, workbench, and 17 MCP tools + 4 resources', async () => {
     const { server, port } = await startServer({ rootDir: ROOT_DIR, port: 0, host: '127.0.0.1' });
     const base = `http://127.0.0.1:${port}`;
     try {
@@ -398,23 +400,23 @@ describe('HTTP REST API, Scalar /docs/, and Remote Streamable HTTP MCP', () => {
       }).then((r) => r.json());
       assert.equal(initRes.result.serverInfo.name, 'harness-index');
 
-      // MCP tools/list -> 14 exact read-only tools
+      // MCP tools/list -> 17 exact read-only tools
       const toolsRes = await fetch(`${base}/mcp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
       }).then((r) => r.json());
-      assert.equal(toolsRes.result.tools.length, 14);
-      assert.equal(MCP_TOOLS.length, 14);
+      assert.equal(toolsRes.result.tools.length, 17);
+      assert.equal(MCP_TOOLS.length, 17);
 
-      // MCP resources/list -> 3 exact resources
+      // MCP resources/list -> 4 exact resources
       const resList = await fetch(`${base}/mcp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'resources/list' })
       }).then((r) => r.json());
-      assert.equal(resList.result.resources.length, 3);
-      assert.equal(MCP_RESOURCES.length, 3);
+      assert.equal(resList.result.resources.length, 4);
+      assert.equal(MCP_RESOURCES.length, 4);
 
       // MCP tools/call verify_manifest_seal
       const callSeal = await fetch(`${base}/mcp`, {
@@ -537,7 +539,8 @@ describe('HTTP REST API, Scalar /docs/, and Remote Streamable HTTP MCP', () => {
   it('serves MCP over stdio transport cleanly', () => {
     const input = [
       JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
-      JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'resources/list' })
+      JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'resources/list' }),
+      JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'prompts/list' })
     ].join('\n') + '\n';
     const proc = spawnSync(process.execPath, [path.join(ROOT_DIR, 'src', 'mcp.mjs'), '--stdio'], {
       input,
@@ -545,7 +548,8 @@ describe('HTTP REST API, Scalar /docs/, and Remote Streamable HTTP MCP', () => {
     });
     assert.equal(proc.status, 0, proc.stderr);
     const lines = proc.stdout.trim().split('\n').map((l) => JSON.parse(l));
-    assert.equal(lines[0].result.tools.length, 14);
-    assert.equal(lines[1].result.resources.length, 3);
+    assert.equal(lines[0].result.tools.length, 17);
+    assert.equal(lines[1].result.resources.length, 4);
+    assert.equal(lines[2].result.prompts.length, 3);
   });
 });

@@ -156,12 +156,18 @@ function parseScalar(raw, lineNo) {
     }
     return s.slice(1, -1).replace(/''/g, "'");
   }
-  if (s.startsWith('[') && s.endsWith(']')) {
+  if (s.startsWith('[')) {
+    if (!s.endsWith(']')) {
+      throw new Error(`Unbalanced flow sequence at YAML line ${lineNo}`);
+    }
     const inner = s.slice(1, -1).trim();
     if (!inner) return [];
     return splitTopLevel(inner, ',').map((part) => parseScalar(part, lineNo)).filter((v, idx, arr) => !(idx === arr.length - 1 && v === ''));
   }
-  if (s.startsWith('{') && s.endsWith('}')) {
+  if (s.startsWith('{')) {
+    if (!s.endsWith('}')) {
+      throw new Error(`Unbalanced flow mapping at YAML line ${lineNo}`);
+    }
     const inner = s.slice(1, -1).trim();
     const obj = {};
     if (!inner) return obj;
@@ -185,13 +191,22 @@ function parseScalar(raw, lineNo) {
   return s;
 }
 
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function assertSafeKey(key, lineNo) {
+  if (FORBIDDEN_KEYS.has(key)) {
+    throw new Error(`Forbidden YAML key "${key}" at line ${lineNo}`);
+  }
+  return key;
+}
+
 function parseKey(raw, lineNo) {
   const s = raw.trim();
   if (!s) throw new Error(`Empty YAML key at line ${lineNo}`);
   if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
-    return String(parseScalar(s, lineNo));
+    return assertSafeKey(String(parseScalar(s, lineNo)), lineNo);
   }
-  return s;
+  return assertSafeKey(s, lineNo);
 }
 
 function parseBlockScalar(lines, startIdx, parentIndent, indicator) {
@@ -251,10 +266,11 @@ function prepareLines(source) {
   return normalized.split('\n').map((raw, idx) => {
     const stripped = stripComment(raw);
     const trimmedRight = stripped.replace(/\s+$/, '');
-    const indent = raw.match(/^ */)[0].length;
-    if (raw.slice(0, indent).includes('\t')) {
+    const leading = raw.match(/^[ \t]*/)[0];
+    if (leading.includes('\t')) {
       throw new Error(`Tab indentation is not allowed in YAML at line ${idx + 1}`);
     }
+    const indent = leading.length;
     return {
       lineNo: idx + 1,
       raw,

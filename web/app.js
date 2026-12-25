@@ -1,6 +1,7 @@
 const state = {
   manifest: null,
   taxonomy: null,
+  stats: null,
   techniques: [],
   recipes: [],
   playbooks: [],
@@ -12,7 +13,10 @@ const state = {
   topoPillar: 'ALL',
   topoRelations: new Set(['requires', 'synergizes_with', 'conflicts_with', 'evolved_from']),
   topoFocusedNode: null,
-  copyMode: 'mcp'
+  copyMode: 'mcp',
+  activeTab: 'techniques',
+  activeTechniqueId: null,
+  searchTimer: null
 };
 
 function escapeHtml(value) {
@@ -147,6 +151,61 @@ function toggleTheme() {
   document.getElementById('theme-label').textContent = next === 'dark' ? 'Quartz Light' : 'Black Amethyst';
 }
 
+function hexToBytes(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+async function verifyMerkleProofBrowser(entry, proof, expectedRoot) {
+  const leafPayload = jcsStringify({ id: entry.id, kind: entry.kind, sha256: entry.sha256 });
+  let cur = await sha256Bytes(concatBytes(new Uint8Array([0x00]), new TextEncoder().encode(leafPayload)));
+  const leafHash = bytesToHex(cur);
+  for (const step of proof || []) {
+    const sibling = hexToBytes(step.hash);
+    cur = step.position === 'left'
+      ? await sha256Bytes(concatBytes(new Uint8Array([0x01]), sibling, cur))
+      : await sha256Bytes(concatBytes(new Uint8Array([0x01]), cur, sibling));
+  }
+  const computedRoot = bytesToHex(cur);
+  return {
+    valid: computedRoot === String(expectedRoot || '').toLowerCase(),
+    leafHash,
+    computedRoot,
+    steps: (proof || []).length
+  };
+}
+
+function updateUrlHash() {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return;
+  const params = new URLSearchParams();
+  if (state.activeTab && state.activeTab !== 'techniques') params.set('tab', state.activeTab);
+  if (state.activeTechniqueId) params.set('technique', state.activeTechniqueId);
+  const hash = params.toString() ? `#${params.toString()}` : '';
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`);
+}
+
+function activateTab(target, { syncHash = true } = {}) {
+  const btns = document.querySelectorAll('.nav-tab');
+  let matched = false;
+  for (const b of btns) {
+    const active = b.getAttribute('data-tab') === target;
+    if (active) matched = true;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  }
+  if (!matched) return;
+  for (const panel of document.querySelectorAll('.tab-panel')) {
+    const show = panel.id === `panel-${target}`;
+    panel.hidden = !show;
+    panel.classList.toggle('active', show);
+  }
+  state.activeTab = target;
+  if (syncHash) updateUrlHash();
+}
+
 function renderMetaBar() {
   const p = state.manifest?.signed_payload;
   if (!p) return;
@@ -157,6 +216,10 @@ function renderMetaBar() {
   document.getElementById('meta-labs').textContent = `LABS ${p.counts.labs}`;
   document.getElementById('meta-sources').textContent = `SOURCES ${p.counts.sources}`;
   document.getElementById('meta-seal').textContent = `${state.manifest.seal.algorithm.toUpperCase()} SEALED`;
+  const footerVer = document.getElementById('footer-version');
+  if (footerVer) {
+    footerVer.textContent = `harness-index v${p.version} | Zero-dependency Node 22 ESM | Ed25519 + ML-DSA-65 reserved`;
+  }
 }
 
 function populateSelects() {
@@ -165,15 +228,20 @@ function populateSelects() {
 
   const pillarSel = document.getElementById('filter-pillar');
   const probPillarSel = document.getElementById('problem-pillar');
+  const recPillarSel = document.getElementById('rec-pillar');
   for (const p of tax.pillars || []) {
     const opt = `<option value="${escapeHtml(p.id)}">${escapeHtml(p.id)}: ${escapeHtml(p.label)}</option>`;
     pillarSel.insertAdjacentHTML('beforeend', opt);
     probPillarSel.insertAdjacentHTML('beforeend', opt);
+    if (recPillarSel) recPillarSel.insertAdjacentHTML('beforeend', opt);
   }
 
   const regimeSel = document.getElementById('filter-regime');
+  const recRegimeSel = document.getElementById('rec-regime');
   for (const r of tax.horizon_regimes || []) {
-    regimeSel.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`);
+    const opt = `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`;
+    regimeSel.insertAdjacentHTML('beforeend', opt);
+    if (recRegimeSel) recRegimeSel.insertAdjacentHTML('beforeend', opt);
   }
 
   const tierSel = document.getElementById('filter-tier');
@@ -183,10 +251,12 @@ function populateSelects() {
 
   const symSel = document.getElementById('filter-symptom');
   const pbSymSel = document.getElementById('playbook-symptom');
+  const recSymSel = document.getElementById('rec-symptom');
   for (const s of tax.failure_symptoms || []) {
     const opt = `<option value="${escapeHtml(s.id)}">${escapeHtml(s.label)}</option>`;
     symSel.insertAdjacentHTML('beforeend', opt);
     pbSymSel.insertAdjacentHTML('beforeend', opt);
+    if (recSymSel) recSymSel.insertAdjacentHTML('beforeend', opt);
   }
 }
 
@@ -197,12 +267,14 @@ async function fetchTechniques() {
   const regime = document.getElementById('filter-regime').value;
   const tier = document.getElementById('filter-tier').value;
   const symptom = document.getElementById('filter-symptom').value;
+  const sort = document.getElementById('tech-sort')?.value || 'id';
   const proofOnly = document.getElementById('filter-proof').checked;
   if (q) params.set('q', q);
   if (pillar) params.set('pillar', pillar);
   if (regime) params.set('horizon_regime', regime);
   if (tier) params.set('evidence_tier', tier);
   if (symptom) params.set('symptom', symptom);
+  if (sort) params.set('sort', sort);
   if (proofOnly) params.set('has_proof', 'true');
   params.set('limit', '200');
 
@@ -301,6 +373,7 @@ async function openTechniqueDrawer(id) {
     .filter(Boolean)
     .join('');
 
+  const inStack = state.selectedStack.has(t.id);
   document.getElementById('drawer-body').innerHTML = `
     <div class="card-meta">
       ${t.horizon_regimes.map((r) => `<span class="badge">${escapeHtml(r)}</span>`).join('')}
@@ -308,6 +381,11 @@ async function openTechniqueDrawer(id) {
       ${t.symptoms.map((s) => `<span class="badge badge-warn">${escapeHtml(s)}</span>`).join('')}
     </div>
     <p>${escapeHtml(t.summary)}</p>
+    <div class="drawer-actions">
+      <button type="button" class="ghost-btn" id="drawer-toggle-stack">${inStack ? 'Remove from Stack Check' : '+ Add to Stack Check'}</button>
+      <button type="button" class="ghost-btn" id="drawer-verify-merkle">Verify Merkle Proof (WebCrypto)</button>
+    </div>
+    <div id="drawer-merkle-receipt" class="seal-receipt muted-mono" hidden></div>
     ${proofHtml}
     <div class="drawer-section">
       <h4>Grounded Observations (${(t.observations || []).length})</h4>
@@ -323,6 +401,40 @@ async function openTechniqueDrawer(id) {
     </div>
   `;
 
+  const toggleStackBtn = document.getElementById('drawer-toggle-stack');
+  if (toggleStackBtn) {
+    toggleStackBtn.addEventListener('click', () => {
+      if (state.selectedStack.has(t.id)) state.selectedStack.delete(t.id);
+      else state.selectedStack.add(t.id);
+      toggleStackBtn.textContent = state.selectedStack.has(t.id) ? 'Remove from Stack Check' : '+ Add to Stack Check';
+      renderStackPicker();
+    });
+  }
+
+  const merkleBtn = document.getElementById('drawer-verify-merkle');
+  if (merkleBtn) {
+    merkleBtn.addEventListener('click', async () => {
+      const box = document.getElementById('drawer-merkle-receipt');
+      box.hidden = false;
+      box.className = 'seal-receipt muted-mono';
+      box.textContent = 'Fetching RFC 6962 Merkle inclusion proof and verifying in WebCrypto...';
+      try {
+        const prRes = await fetch(`/api/v1/merkle-proof/technique/${encodeURIComponent(t.id)}`);
+        if (!prRes.ok) throw new Error(`HTTP ${prRes.status}`);
+        const pr = await prRes.json();
+        const expectedRoot = state.manifest?.seal?.merkle_root || pr.merkle_root;
+        const verified = await verifyMerkleProofBrowser(pr.entry, pr.proof, expectedRoot);
+        box.className = `seal-receipt muted-mono ${verified.valid ? 'verified' : 'failed'}`;
+        box.textContent = verified.valid
+          ? `VERIFIED MERKLE INCLUSION | leaf=${pr.leaf_index}/${pr.tree_size} | steps=${verified.steps} (O(log N)) | leaf_hash=${verified.leafHash.slice(0, 16)}... | root=${verified.computedRoot.slice(0, 16)}...`
+          : `MERKLE PROOF FAILED | expected=${expectedRoot.slice(0, 16)}... got=${verified.computedRoot.slice(0, 16)}...`;
+      } catch (err) {
+        box.className = 'seal-receipt muted-mono failed';
+        box.textContent = `MERKLE PROOF ERROR: ${err.message}`;
+      }
+    });
+  }
+
   const copyProofBtn = document.getElementById('drawer-copy-proof');
   if (copyProofBtn) {
     copyProofBtn.addEventListener('click', () => {
@@ -335,6 +447,9 @@ async function openTechniqueDrawer(id) {
     chip.addEventListener('click', () => openTechniqueDrawer(chip.getAttribute('data-jump-id')));
   }
 
+  state.activeTechniqueId = t.id;
+  updateUrlHash();
+
   document.getElementById('drawer-backdrop').hidden = false;
   const drawer = document.getElementById('detail-drawer');
   drawer.classList.add('open');
@@ -346,6 +461,10 @@ function closeDrawer() {
   const drawer = document.getElementById('detail-drawer');
   drawer.classList.remove('open');
   drawer.setAttribute('aria-hidden', 'true');
+  if (state.activeTechniqueId) {
+    state.activeTechniqueId = null;
+    updateUrlHash();
+  }
 }
 
 function renderStackPicker() {
@@ -673,6 +792,35 @@ function renderTopology() {
   updateTopologyHighlight();
 }
 
+async function runStackRecommendation() {
+  const outEl = document.getElementById('recommend-output');
+  const params = new URLSearchParams();
+  const symptom = document.getElementById('rec-symptom')?.value || '';
+  const pillar = document.getElementById('rec-pillar')?.value || '';
+  const regime = document.getElementById('rec-regime')?.value || '';
+  const proofOnly = document.getElementById('rec-proof')?.checked || false;
+  if (symptom) params.set('symptoms', symptom);
+  if (pillar) params.set('pillar', pillar);
+  if (regime) params.set('horizon_regime', regime);
+  if (proofOnly) params.set('proof_only', 'true');
+  params.set('max_techniques', '6');
+
+  outEl.textContent = 'Solving conflict-free, prerequisite-closed stack...';
+  const res = await fetch(`/api/v1/recommend-stack?${params.toString()}`);
+  const rec = await res.json();
+  if (!rec.recommended_ids || rec.recommended_ids.length === 0) {
+    outEl.textContent = 'No matching conflict-free stack found for these constraints. Broaden a filter and try again.';
+    return;
+  }
+
+  state.selectedStack = new Set(rec.recommended_ids);
+  renderStackPicker();
+  outEl.innerHTML = `Loaded <strong>${rec.recommended_ids.length}</strong> techniques (${escapeHtml(rec.stack_check.status.toUpperCase())}): ${rec.recommendations
+    .map((r) => `<span class="badge ${r.role === 'primary' ? 'badge-pillar' : 'badge-tier'}">${escapeHtml(r.id)} (${escapeHtml(r.role)})</span>`)
+    .join(' ')}`;
+  await runStackCheck();
+}
+
 async function runStackCheck() {
   const resultEl = document.getElementById('stack-result');
   const ids = [...state.selectedStack];
@@ -687,27 +835,68 @@ async function runStackCheck() {
   const listOrNone = (arr, fmt) =>
     arr && arr.length ? `<ul class="clean-list">${arr.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>` : '<span class="muted-mono">None</span>';
 
+  const transMissing = r.transitive_missing_requirements || [];
+  const repairable = transMissing.length > 0 && (r.auto_repaired_stack || []).length > ids.length;
+  const repairHtml = repairable
+    ? `<div class="repair-bar">
+        <span class="muted-mono">Auto-repair can add ${r.auto_repaired_stack.length - ids.length} missing prerequisite(s) cleanly.</span>
+        <button type="button" id="apply-auto-repair" class="primary-btn">Auto-Repair Prerequisites</button>
+      </div>`
+    : '';
+
+  const recSynergies = r.recommended_synergies || [];
+  const synRecHtml = recSynergies.length
+    ? `<div style="margin-top:12px;">
+        <span class="facet-label">Recommended Synergies (conflict-free): </span>
+        ${recSynergies
+          .map(
+            (s) =>
+              `<button type="button" class="neighbor-chip" data-add-syn="${escapeHtml(s.id)}">+ ${escapeHtml(s.id)} (${s.synergy_count}x)</button>`
+          )
+          .join('')}
+      </div>`
+    : '';
+
   resultEl.innerHTML = `
     <div class="card-meta">
       <span class="badge ${badgeCls}">STATUS: ${escapeHtml(r.status.toUpperCase())}</span>
       <span class="badge">Pillars: ${escapeHtml(r.covered_pillars.join(', ') || 'none')}</span>
       <span class="badge">Axes: ${escapeHtml(r.covered_axes.join(', ') || 'none')}</span>
     </div>
+    ${repairHtml}
     <div class="result-grid">
       <div class="subbox">
         <h4>Conflicts (${r.conflicts.length})</h4>
         ${listOrNone(r.conflicts, (c) => `${escapeHtml(c.source_title)} conflicts with ${escapeHtml(c.target_title)}`)}
       </div>
       <div class="subbox">
-        <h4>Missing Prerequisites (${r.missing_requirements.length})</h4>
-        ${listOrNone(r.missing_requirements, (m) => `${escapeHtml(m.technique_title)} requires ${escapeHtml(m.requires_title)}`)}
+        <h4>Missing Prerequisites (${r.missing_requirements.length} direct / ${transMissing.length} transitive)</h4>
+        ${listOrNone(transMissing, (m) => `${escapeHtml(m.title)} (depth ${m.depth}, required by ${escapeHtml((m.required_by || []).join(', '))})`)}
       </div>
       <div class="subbox">
         <h4>Synergies (${r.synergies.length})</h4>
         ${listOrNone(r.synergies, (s) => `${escapeHtml(s.source_title)} + ${escapeHtml(s.target_title)}`)}
       </div>
     </div>
+    ${synRecHtml}
   `;
+
+  const repairBtn = document.getElementById('apply-auto-repair');
+  if (repairBtn) {
+    repairBtn.addEventListener('click', () => {
+      state.selectedStack = new Set(r.auto_repaired_stack);
+      renderStackPicker();
+      runStackCheck();
+    });
+  }
+
+  for (const chip of resultEl.querySelectorAll('[data-add-syn]')) {
+    chip.addEventListener('click', () => {
+      state.selectedStack.add(chip.getAttribute('data-add-syn'));
+      renderStackPicker();
+      runStackCheck();
+    });
+  }
 }
 
 function renderRecipes() {
@@ -944,20 +1133,51 @@ async function runBrowserSealVerification() {
   }
 }
 
+function renderStatsStrip() {
+  const container = document.getElementById('stats-strip');
+  if (!container || !state.stats) return;
+  const s = state.stats;
+  const gm = s.graph_metrics || {};
+  const pc = s.proof_coverage || {};
+  const tiers = Object.entries(s.by_evidence_tier || {})
+    .map(([k, v]) => `${k}: ${v}`)
+    .join(' | ');
+  const dagOk = gm.dag_acyclic?.requires && gm.dag_acyclic?.evolved_from;
+  const topHubs = (gm.top_hubs || []).slice(0, 4);
+
+  container.innerHTML = `
+    <div class="stat-card">
+      <span class="stat-card-label">Executable Proof Hooks</span>
+      <span class="stat-card-value">${pc.techniques_with_proof}/${pc.total_techniques} (${(Number(pc.ratio || 0) * 100).toFixed(1)}%)</span>
+      <span class="stat-card-detail">${pc.recipes_with_proof}/${pc.total_recipes} recipes include proof_cmd</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card-label">Graph Topology</span>
+      <span class="stat-card-value">deg ${gm.avg_degree} / max ${gm.max_degree}</span>
+      <span class="stat-card-detail">density=${gm.density} | DAG acyclic=${dagOk ? 'PASS' : 'FAIL'}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card-label">Evidence Distribution</span>
+      <span class="stat-card-value">${escapeHtml(tiers || '--')}</span>
+      <span class="stat-card-detail">${s.counts?.sources || 0} canonical HTTPS citations</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card-label">Top Graph Hubs</span>
+      <div class="stat-card-detail">${topHubs
+        .map((h) => `<button type="button" class="neighbor-chip" data-hub-id="${escapeHtml(h.id)}">${escapeHtml(h.id)} (${h.degree})</button>`)
+        .join('')}</div>
+    </div>
+  `;
+
+  for (const btn of container.querySelectorAll('[data-hub-id]')) {
+    btn.addEventListener('click', () => openTechniqueDrawer(btn.getAttribute('data-hub-id')));
+  }
+}
+
 function wireNavigation() {
   for (const btn of document.querySelectorAll('.nav-tab')) {
     btn.addEventListener('click', () => {
-      const target = btn.getAttribute('data-tab');
-      for (const b of document.querySelectorAll('.nav-tab')) {
-        const active = b === btn;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-selected', String(active));
-      }
-      for (const panel of document.querySelectorAll('.tab-panel')) {
-        const show = panel.id === `panel-${target}`;
-        panel.hidden = !show;
-        panel.classList.toggle('active', show);
-      }
+      activateTab(btn.getAttribute('data-tab'));
     });
   }
 
@@ -986,12 +1206,29 @@ function wireNavigation() {
   document.getElementById('drawer-close').addEventListener('click', closeDrawer);
   document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeDrawer();
+    if (e.key === 'Escape') {
+      closeDrawer();
+      return;
+    }
+    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+        e.preventDefault();
+        activateTab('techniques');
+        document.getElementById('tech-search')?.focus();
+      }
+    }
   });
 
-  const filterIds = ['tech-search', 'filter-pillar', 'filter-regime', 'filter-tier', 'filter-symptom', 'filter-proof'];
-  for (const id of filterIds) {
-    document.getElementById(id).addEventListener(id === 'tech-search' ? 'input' : 'change', fetchTechniques);
+  const searchInput = document.getElementById('tech-search');
+  searchInput.addEventListener('input', () => {
+    if (state.searchTimer) clearTimeout(state.searchTimer);
+    state.searchTimer = setTimeout(fetchTechniques, 150);
+  });
+
+  const changeFilterIds = ['filter-pillar', 'filter-regime', 'filter-tier', 'filter-symptom', 'filter-proof', 'tech-sort'];
+  for (const id of changeFilterIds) {
+    document.getElementById(id)?.addEventListener('change', fetchTechniques);
   }
   document.getElementById('clear-filters').addEventListener('click', () => {
     document.getElementById('tech-search').value = '';
@@ -1000,29 +1237,49 @@ function wireNavigation() {
     document.getElementById('filter-tier').value = '';
     document.getElementById('filter-symptom').value = '';
     document.getElementById('filter-proof').checked = false;
+    const sortEl = document.getElementById('tech-sort');
+    if (sortEl) sortEl.value = 'id';
     fetchTechniques();
   });
 
+  document.getElementById('run-recommend')?.addEventListener('click', runStackRecommendation);
   document.getElementById('run-stack-check').addEventListener('click', runStackCheck);
   document.getElementById('clear-stack-check').addEventListener('click', () => {
     state.selectedStack.clear();
     renderStackPicker();
     document.getElementById('stack-result').innerHTML = '';
+    const recOut = document.getElementById('recommend-output');
+    if (recOut) recOut.textContent = '';
   });
   document.getElementById('run-diff').addEventListener('click', runRecipeDiff);
   document.getElementById('playbook-symptom').addEventListener('change', renderPlaybooks);
   document.getElementById('problem-pillar').addEventListener('change', renderProblems);
   document.getElementById('source-search').addEventListener('input', renderSources);
   document.getElementById('verify-seal-btn').addEventListener('click', runBrowserSealVerification);
+
+  window.addEventListener('hashchange', applyUrlHash);
+}
+
+function applyUrlHash() {
+  const raw = (window.location.hash || '').replace(/^#/, '');
+  if (!raw) return;
+  const params = new URLSearchParams(raw);
+  const tab = params.get('tab');
+  if (tab) activateTab(tab, { syncHash: false });
+  const techId = params.get('technique');
+  if (techId && techId !== state.activeTechniqueId) {
+    openTechniqueDrawer(techId);
+  }
 }
 
 async function bootstrap() {
   initTheme();
   wireNavigation();
 
-  const [manifest, taxonomy, searchRes, recipesRes, playbooksRes, problemsRes, labsRes, sourcesRes, graphDoc] = await Promise.all([
+  const [manifest, taxonomy, stats, searchRes, recipesRes, playbooksRes, problemsRes, labsRes, sourcesRes, graphDoc] = await Promise.all([
     fetch('/api/v1/manifest.json').then((r) => r.json()),
     fetch('/api/v1/taxonomy').then((r) => r.json()),
+    fetch('/api/v1/stats').then((r) => r.json()),
     fetch('/api/v1/search?limit=200').then((r) => r.json()),
     fetch('/api/v1/recipes').then((r) => r.json()),
     fetch('/api/v1/playbooks').then((r) => r.json()),
@@ -1034,6 +1291,7 @@ async function bootstrap() {
 
   state.manifest = manifest;
   state.taxonomy = taxonomy;
+  state.stats = stats;
   state.techniques = searchRes.results || [];
   state.recipes = recipesRes.recipes || [];
   state.playbooks = playbooksRes.playbooks || [];
@@ -1051,10 +1309,12 @@ async function bootstrap() {
   renderLabs();
   renderPlaybooks();
   renderProblems();
+  renderStatsStrip();
   renderSources();
 
   const snippets = getCopySnippets();
   document.getElementById('copy-value').textContent = snippets[state.copyMode];
+  applyUrlHash();
 }
 
 bootstrap().catch((err) => {

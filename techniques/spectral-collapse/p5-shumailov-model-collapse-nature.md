@@ -19,7 +19,7 @@ summary: "Demonstrates that recursively training or updating models on self-gene
 observations:
   - claim: "Recursive generative training causes progressive loss of tail variance and eventual collapse onto narrow degenerate distributions unless grounded in fresh original data."
     metric: "Landmark empirical and theoretical proof across GMMs, VAEs, and LLMs (Nature 631, 755-759)"
-    source_url: "https://www.nature.com/articles/s41586-024-07566-y"
+    source_url: "https://doi.org/10.1038/s41586-024-07566-y"
     locator: "Nature 631, 755-759 (2024)"
 edges:
   requires: []

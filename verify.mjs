@@ -45,17 +45,23 @@ function sha256Hex(input) {
   return sha256Bytes(input).toString('hex');
 }
 
-function computeMerkleRoot(entries) {
-  const sorted = [...entries].sort((a, b) => {
+function sortMerkleEntries(entries) {
+  return [...(entries || [])].sort((a, b) => {
     const ka = `${a.kind}:${a.id}`;
     const kb = `${b.kind}:${b.id}`;
     return ka < kb ? -1 : ka > kb ? 1 : 0;
   });
+}
+
+function computeLeafBytes(entry) {
+  const leafPayload = jcsStringify({ id: entry.id, kind: entry.kind, sha256: entry.sha256 });
+  return sha256Bytes(Buffer.concat([Buffer.from([0x00]), Buffer.from(leafPayload, 'utf8')]));
+}
+
+function computeMerkleRoot(entries) {
+  const sorted = sortMerkleEntries(entries);
   if (sorted.length === 0) return sha256Hex(Buffer.from([0x02]));
-  let level = sorted.map((entry) => {
-    const leafPayload = jcsStringify({ id: entry.id, kind: entry.kind, sha256: entry.sha256 });
-    return sha256Bytes(Buffer.concat([Buffer.from([0x00]), Buffer.from(leafPayload, 'utf8')]));
-  });
+  let level = sorted.map((entry) => computeLeafBytes(entry));
   while (level.length > 1) {
     const next = [];
     for (let i = 0; i < level.length; i += 2) {
@@ -68,6 +74,64 @@ function computeMerkleRoot(entries) {
     level = next;
   }
   return level[0].toString('hex');
+}
+
+export function verifyEntryInclusion(manifestPath, kind, id) {
+  const absManifest = path.resolve(manifestPath);
+  if (!fs.existsSync(absManifest)) {
+    return { valid: false, error: `Not found: ${absManifest}` };
+  }
+  const manifest = JSON.parse(fs.readFileSync(absManifest, 'utf8'));
+  const entries = manifest?.signed_payload?.entries || [];
+  const expectedRoot = manifest?.seal?.merkle_root;
+  const sorted = sortMerkleEntries(entries);
+  const leafIndex = sorted.findIndex((e) => e.kind === kind && e.id === id);
+  if (leafIndex === -1) {
+    return { valid: false, error: `Entry not found in manifest: ${kind}:${id}` };
+  }
+  let level = sorted.map((entry) => computeLeafBytes(entry));
+  const leafHash = level[leafIndex].toString('hex');
+  const proof = [];
+  let idx = leafIndex;
+  while (level.length > 1) {
+    if (idx % 2 === 0) {
+      if (idx + 1 < level.length) {
+        proof.push({ position: 'right', hash: level[idx + 1].toString('hex') });
+      }
+    } else {
+      proof.push({ position: 'left', hash: level[idx - 1].toString('hex') });
+    }
+    const next = [];
+    for (let i = 0; i < level.length; i += 2) {
+      if (i + 1 < level.length) {
+        next.push(sha256Bytes(Buffer.concat([Buffer.from([0x01]), level[i], level[i + 1]])));
+      } else {
+        next.push(level[i]);
+      }
+    }
+    level = next;
+    idx = Math.floor(idx / 2);
+  }
+  let cur = computeLeafBytes(sorted[leafIndex]);
+  for (const step of proof) {
+    const sibling = Buffer.from(step.hash, 'hex');
+    cur = step.position === 'left'
+      ? sha256Bytes(Buffer.concat([Buffer.from([0x01]), sibling, cur]))
+      : sha256Bytes(Buffer.concat([Buffer.from([0x01]), cur, sibling]));
+  }
+  const computedRoot = cur.toString('hex');
+  const sealCheck = verifyManifestFile(absManifest, { artifactsOnly: true });
+  return {
+    valid: sealCheck.valid && computedRoot === expectedRoot,
+    entry: sorted[leafIndex],
+    leaf_index: leafIndex,
+    tree_size: sorted.length,
+    leaf_hash: leafHash,
+    proof,
+    computed_root: computedRoot,
+    expected_root: expectedRoot,
+    seal_valid: sealCheck.valid
+  };
 }
 
 export function verifyManifestFile(manifestPath, { artifactsOnly = false, expectedPubkey = null } = {}) {
@@ -207,6 +271,7 @@ if (isMainModule()) {
   let manifestPath = 'dist/api/v1/manifest.json';
   let artifactsOnly = false;
   let expectedPubkey = null;
+  let merkleTarget = null;
 
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
@@ -215,9 +280,29 @@ if (isMainModule()) {
     } else if (a === '--expected-pubkey' && args[i + 1]) {
       expectedPubkey = args[i + 1];
       i += 1;
+    } else if (a === '--merkle-proof' && args[i + 1]) {
+      merkleTarget = args[i + 1];
+      i += 1;
     } else if (!a.startsWith('-')) {
       manifestPath = a;
     }
+  }
+
+  if (merkleTarget) {
+    const sep = merkleTarget.indexOf(':');
+    if (sep === -1) {
+      console.error('MERKLE PROOF FAILED: expected --merkle-proof <kind>:<id> (e.g. technique:p1-meta-vengine-mlock-lease)');
+      process.exit(1);
+    }
+    const kind = merkleTarget.slice(0, sep);
+    const id = merkleTarget.slice(sep + 1);
+    const proofRes = verifyEntryInclusion(manifestPath, kind, id);
+    if (proofRes.valid) {
+      console.log(`VERIFIED MERKLE INCLUSION: ${kind}:${id} leaf=${proofRes.leaf_index}/${proofRes.tree_size} steps=${proofRes.proof.length} root=${proofRes.computed_root}`);
+      process.exit(0);
+    }
+    console.error(`MERKLE PROOF FAILED: ${proofRes.error || 'root or seal mismatch'}`);
+    process.exit(1);
   }
 
   const result = verifyManifestFile(manifestPath, { artifactsOnly, expectedPubkey });

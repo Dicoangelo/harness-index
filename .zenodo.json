@@ -1,7 +1,7 @@
 {
   "title": "Harness Index: Ed25519-Signed Agent Harness Index & Typed Lite-Graph",
   "upload_type": "software",
-  "description": "Zero-dependency Node.js agent harness index and typed lite-graph signed with Ed25519, JCS canonical JSON, and RFC 6962 Merkle proofs: 78 primary-source techniques, 414 typed edges, 10 recipes, 11 playbooks, 89/89 live-verified citations, and 14 remote Streamable HTTP MCP tools. Live at https://index.metaventionsai.com",
+  "description": "Zero-dependency Node.js agent harness index and typed lite-graph signed with Ed25519, JCS canonical JSON, and RFC 6962 per-entry Merkle proofs: 81 primary-source techniques, conflict-free stack recommender, corpus graph analytics, 10 clean recipes, 11 playbooks, 17 remote Streamable HTTP MCP tools, 4 resources, and 3 prompts. Live at https://index.metaventionsai.com",
   "creators": [
     {
       "name": "Angelo, Dico",

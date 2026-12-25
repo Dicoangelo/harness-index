@@ -89,7 +89,7 @@
     </div>
 
     <div class="meta-bar" id="meta-bar" role="status" aria-live="polite">
-      <span class="meta-chip" id="meta-rev">REV 0.3.0</span>
+      <span class="meta-chip" id="meta-rev">REV --</span>
       <span class="meta-sep">|</span>
       <span class="meta-chip" id="meta-techniques">TECHNIQUES --</span>
       <span class="meta-sep">|</span>
@@ -171,8 +171,13 @@
         </aside>
 
         <div class="tech-main">
-          <div class="search-row">
-            <input type="search" id="tech-search" class="input-search" placeholder="Search techniques, mechanisms, citations, symptoms..." aria-label="Search techniques" />
+          <div class="search-row search-row-flex">
+            <input type="search" id="tech-search" class="input-search" placeholder="Search techniques, aliases, mechanisms, citations, symptoms... (press /)" aria-label="Search techniques" />
+            <select id="tech-sort" class="input-select sort-select" aria-label="Sort techniques">
+              <option value="id">Sort: ID</option>
+              <option value="relevance">Sort: Relevance</option>
+              <option value="tier">Sort: Evidence Tier</option>
+            </select>
           </div>
           <div id="tech-list" class="card-grid"></div>
         </div>
@@ -188,7 +193,7 @@
       <details id="topology-card" class="topology-card" open>
         <summary class="topology-summary">
           <span class="topology-summary-text">
-            <span id="topology-title">Lite-Graph Topology (78 Nodes | 414 Edges)</span>
+            <span id="topology-title">Lite-Graph Topology</span>
             <span class="topology-hint">Interactive radial view (click node to inspect)</span>
           </span>
         </summary>
@@ -201,6 +206,40 @@
           <div class="topology-stage" id="topo-stage"></div>
         </div>
       </details>
+      <div class="recommender-card">
+        <div class="recommender-header">
+          <div>
+            <h3>Conflict-Free Stack Recommender</h3>
+            <p>Synthesize a minimal, prerequisite-closed harness stack for target failure symptoms or horizon regimes.</p>
+          </div>
+        </div>
+        <div class="recommender-controls">
+          <label class="facet-group">
+            <span class="facet-label">Target Symptom</span>
+            <select id="rec-symptom" class="input-select">
+              <option value="">Any Symptom</option>
+            </select>
+          </label>
+          <label class="facet-group">
+            <span class="facet-label">Pillar Focus</span>
+            <select id="rec-pillar" class="input-select">
+              <option value="">Any Pillar</option>
+            </select>
+          </label>
+          <label class="facet-group">
+            <span class="facet-label">Horizon Regime</span>
+            <select id="rec-regime" class="input-select">
+              <option value="">Any Regime</option>
+            </select>
+          </label>
+          <label class="facet-check rec-check">
+            <input type="checkbox" id="rec-proof" />
+            <span>Proof only</span>
+          </label>
+          <button type="button" id="run-recommend" class="primary-btn">Recommend Clean Stack</button>
+        </div>
+        <div id="recommend-output" class="muted-mono"></div>
+      </div>
       <div class="stack-toolbar">
         <button type="button" id="run-stack-check" class="primary-btn">Run Stack Check</button>
         <button type="button" id="clear-stack-check" class="ghost-btn">Clear Selection</button>
@@ -288,6 +327,8 @@
         <div id="seal-receipt" class="seal-receipt muted-mono">Click "Verify Ed25519 Seal" to run client-side WebCrypto verification.</div>
       </div>
 
+      <div id="stats-strip" class="stats-grid" aria-label="Corpus and graph metrics"></div>
+
       <div class="search-row">
         <input type="search" id="source-search" class="input-search" placeholder="Filter primary sources by URL, arXiv ID, or citing record..." aria-label="Filter sources" />
       </div>
@@ -317,11 +358,12 @@
       <a href="https://hq.metaventionsai.com/audit" target="_blank" rel="noopener noreferrer">AUDITOR</a>
       <a href="https://github.com/Dicoangelo/seamforge" target="_blank" rel="noopener noreferrer">SEAMFORGE</a>
       <a href="https://github.com/Dicoangelo/pinforge" target="_blank" rel="noopener noreferrer">PINFORGE</a>
+      <a href="https://github.com/Dicoangelo/pindrop" target="_blank" rel="noopener noreferrer">PINDROP</a>
       <a href="https://frontier-alpha.metaventionsai.com/boundary" target="_blank" rel="noopener noreferrer">FRONTIER ALPHA</a>
       <a href="https://github.com/Dicoangelo/harness-index" target="_blank" rel="noopener noreferrer">GITHUB</a>
     </nav>
     <div class="footer-inner">
-      <span>harness-index v0.3.0 | Zero-dependency Node 22 ESM | Ed25519 + ML-DSA-65 reserved</span>
+      <span id="footer-version">harness-index | Zero-dependency Node 22 ESM | Ed25519 + ML-DSA-65 reserved</span>
       <span>Seal scope: proves byte commitment only; verify external sources independently.</span>
     </div>
   </footer>

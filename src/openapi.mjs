@@ -20,13 +20,70 @@ export function buildOpenApiSpec({ version, baseUrl = 'https://index.metavention
       { url: 'http://127.0.0.1:4321', description: 'Local Node 22 server' }
     ],
     tags: [
-      { name: 'Artifacts', description: 'Signed manifest, JSONL index, lite-graph, and sources' },
+      { name: 'Artifacts', description: 'Signed manifest, JSONL index, lite-graph, taxonomy, stats, and sources' },
+      { name: 'Verification', description: 'Ed25519 seal verification, RFC 6962 Merkle proofs, and health' },
       { name: 'Techniques', description: 'Search, inspect, and traverse technique lineage' },
-      { name: 'Diagnostics', description: 'Stack compatibility checks and failure symptom triage' },
+      { name: 'Diagnostics', description: 'Stack compatibility checks, conflict-free recommendations, and symptom triage' },
       { name: 'Ecosystem', description: 'Frontier recipes, playbooks, open problems, and lab dossiers' },
       { name: 'MCP', description: 'Model Context Protocol JSON-RPC 2.0 endpoint' }
     ],
     paths: {
+      '/api/v1/health': {
+        get: {
+          tags: ['Verification'],
+          summary: 'Health, active seal status, store kind, and corpus counts',
+          responses: {
+            200: { description: 'Health telemetry', content: jsonContent({ type: 'object' }) }
+          }
+        }
+      },
+      '/api/v1/stats': {
+        get: {
+          tags: ['Artifacts'],
+          summary: 'Get corpus distributions, proof coverage, and lite-graph DAG/hub metrics',
+          responses: {
+            200: { description: 'Corpus and graph analytics', content: jsonContent({ type: 'object' }) }
+          }
+        }
+      },
+      '/api/v1/taxonomy': {
+        get: {
+          tags: ['Artifacts'],
+          summary: 'Get locked taxonomy enums (pillars, categories, tiers, verdicts, symptoms, relations)',
+          responses: {
+            200: { description: 'Taxonomy specification', content: jsonContent({ type: 'object' }) }
+          }
+        }
+      },
+      '/api/v1/verify-seal': {
+        get: {
+          tags: ['Verification'],
+          summary: 'Verify active manifest RFC 8785 JCS hash, RFC 6962 Merkle root, and Ed25519 signature',
+          responses: {
+            200: { description: 'Cryptographic seal verification report', content: jsonContent({ type: 'object' }) }
+          }
+        }
+      },
+      '/api/v1/merkle-proof/{kind}/{id}': {
+        get: {
+          tags: ['Verification'],
+          summary: 'Generate and verify an O(log N) RFC 6962 Merkle inclusion proof for a single entry',
+          parameters: [
+            {
+              name: 'kind',
+              in: 'path',
+              required: true,
+              schema: { type: 'string', enum: ['technique', 'recipe', 'playbook', 'open_problem', 'lab'] }
+            },
+            { name: 'id', in: 'path', required: true, schema: { type: 'string' } }
+          ],
+          responses: {
+            200: { description: 'Verified RFC 6962 Merkle inclusion proof', content: jsonContent({ type: 'object' }) },
+            400: { description: 'Invalid record kind or malformed path encoding' },
+            404: { description: 'Entry not found in signed manifest' }
+          }
+        }
+      },
       '/api/v1/manifest.json': {
         get: {
           tags: ['Artifacts'],
@@ -99,7 +156,10 @@ export function buildOpenApiSpec({ version, baseUrl = 'https://index.metavention
             { name: 'evidence_tier', in: 'query', schema: { type: 'string' }, description: 'T1..T5' },
             { name: 'verdict', in: 'query', schema: { type: 'string' } },
             { name: 'symptom', in: 'query', schema: { type: 'string' } },
+            { name: 'tag', in: 'query', schema: { type: 'string' }, description: 'Exact tag match (case-insensitive)' },
             { name: 'has_proof', in: 'query', schema: { type: 'boolean' } },
+            { name: 'sort', in: 'query', schema: { type: 'string', enum: ['id', 'relevance', 'tier'], default: 'id' } },
+            { name: 'offset', in: 'query', schema: { type: 'integer', default: 0, minimum: 0 } },
             { name: 'limit', in: 'query', schema: { type: 'integer', default: 50, maximum: 200 } }
           ],
           responses: {
@@ -121,13 +181,30 @@ export function buildOpenApiSpec({ version, baseUrl = 'https://index.metavention
       '/api/v1/check-stack': {
         get: {
           tags: ['Diagnostics'],
-          summary: 'Check a technique stack for conflicts, missing prerequisites, and synergies',
+          summary: 'Check a technique stack for conflicts, direct and transitive missing prerequisites, auto-repair, and synergies',
           parameters: [
             { name: 'ids', in: 'query', required: true, schema: { type: 'string' }, description: 'Comma-separated technique IDs' }
           ],
           responses: {
-            200: { description: 'Stack compatibility report', content: jsonContent({ type: 'object' }) },
+            200: { description: 'Stack compatibility and auto-repair report', content: jsonContent({ type: 'object' }) },
             400: { description: 'Missing ids parameter' }
+          }
+        }
+      },
+      '/api/v1/recommend-stack': {
+        get: {
+          tags: ['Diagnostics'],
+          summary: 'Compute a conflict-free, prerequisite-closed harness stack for target symptoms, pillar, horizon regime, or optimization axes',
+          parameters: [
+            { name: 'symptoms', in: 'query', schema: { type: 'string' }, description: 'Comma-separated failure symptoms' },
+            { name: 'pillar', in: 'query', schema: { type: 'string' }, description: 'Optional P1..P6 pillar filter' },
+            { name: 'horizon_regime', in: 'query', schema: { type: 'string' } },
+            { name: 'optimizes', in: 'query', schema: { type: 'string' }, description: 'Comma-separated optimization axes' },
+            { name: 'proof_only', in: 'query', schema: { type: 'boolean' } },
+            { name: 'max_techniques', in: 'query', schema: { type: 'integer', default: 6, minimum: 1, maximum: 15 } }
+          ],
+          responses: {
+            200: { description: 'Conflict-free recommended stack with stack_check report', content: jsonContent({ type: 'object' }) }
           }
         }
       },
@@ -229,9 +306,16 @@ export function buildOpenApiSpec({ version, baseUrl = 'https://index.metavention
         }
       },
       '/mcp': {
+        get: {
+          tags: ['MCP'],
+          summary: 'Remote Streamable HTTP MCP discovery metadata',
+          responses: {
+            200: { description: 'Transport, protocol, and tool/resource/prompt counts', content: jsonContent({ type: 'object' }) }
+          }
+        },
         post: {
           tags: ['MCP'],
-          summary: 'Remote Streamable HTTP MCP JSON-RPC 2.0 endpoint (14 tools, 3 resources)',
+          summary: 'Remote Streamable HTTP MCP JSON-RPC 2.0 endpoint (17 tools, 4 resources, 3 prompts)',
           requestBody: {
             required: true,
             content: jsonContent({
@@ -246,7 +330,9 @@ export function buildOpenApiSpec({ version, baseUrl = 'https://index.metavention
             })
           },
           responses: {
-            200: { description: 'JSON-RPC 2.0 response', content: jsonContent({ type: 'object' }) }
+            200: { description: 'JSON-RPC 2.0 response', content: jsonContent({ type: 'object' }) },
+            400: { description: 'Malformed JSON-RPC payload or oversized batch' },
+            413: { description: 'Request body exceeds 128 KiB limit' }
           }
         }
       }
