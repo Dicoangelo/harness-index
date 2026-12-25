@@ -12,8 +12,78 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
-  '.md': 'text/markdown; charset=utf-8'
+  '.md': 'text/markdown; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8'
 };
+
+const CANONICAL_ORIGIN = 'https://index.metaventionsai.com';
+
+function resolveRequestHost(req) {
+  return String(req?.headers?.['x-forwarded-host'] || req?.headers?.host || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, '');
+}
+
+function isVercelAppHost(hostname) {
+  return Boolean(hostname) && hostname.endsWith('.vercel.app');
+}
+
+function escapeXml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function buildRobotsTxt(isPreviewHost) {
+  if (isPreviewHost) {
+    return ['User-agent: *', 'Disallow: /', ''].join('\n');
+  }
+  return [
+    'User-agent: *',
+    'Allow: /',
+    'Allow: /docs/',
+    'Allow: /AGENTS.md',
+    'Allow: /llms.txt',
+    'Allow: /sitemap.xml',
+    'Allow: /api/v1/',
+    '',
+    `Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`,
+    ''
+  ].join('\n');
+}
+
+function buildSitemapXml(manifest) {
+  const builtAt = manifest?.signed_payload?.built_at;
+  const lastmod = typeof builtAt === 'string' && builtAt.length >= 10
+    ? builtAt.slice(0, 10)
+    : new Date().toISOString().slice(0, 10);
+  const entries = [
+    { loc: `${CANONICAL_ORIGIN}/`, changefreq: 'weekly', priority: '1.0' },
+    { loc: `${CANONICAL_ORIGIN}/docs/`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${CANONICAL_ORIGIN}/AGENTS.md`, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${CANONICAL_ORIGIN}/llms.txt`, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${CANONICAL_ORIGIN}/api/v1/manifest.json`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${CANONICAL_ORIGIN}/api/v1/graph.json`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${CANONICAL_ORIGIN}/api/v1/sources.json`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${CANONICAL_ORIGIN}/api/v1/openapi.json`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${CANONICAL_ORIGIN}/api/v1/recipes`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${CANONICAL_ORIGIN}/api/v1/playbooks`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${CANONICAL_ORIGIN}/api/v1/open-problems`, changefreq: 'weekly', priority: '0.7' },
+    { loc: `${CANONICAL_ORIGIN}/api/v1/labs`, changefreq: 'weekly', priority: '0.7' }
+  ];
+  const urls = entries
+    .map(
+      (entry) =>
+        `  <url>\n    <loc>${escapeXml(entry.loc)}</loc>\n    <lastmod>${escapeXml(lastmod)}</lastmod>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`
+    )
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
 
 function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -66,6 +136,8 @@ function buildDocsHtml(version) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>harness-index API Reference (OpenAPI 3.1)</title>
+  <meta name="description" content="Interactive OpenAPI 3.1 reference for harness-index, the zero-dependency Ed25519-signed Model-7 agent harness and provenance index by Metaventions AI." />
+  <link rel="canonical" href="${CANONICAL_ORIGIN}/docs/" />
   <style>
     body { margin: 0; background: #05070D; color: #E8ECF4; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .hi-docs-bar {
@@ -90,6 +162,8 @@ function buildDocsHtml(version) {
       <a href="/api/v1/manifest.json">manifest.json</a>
       <a href="/AGENTS.md">AGENTS.md</a>
       <a href="/mcp">MCP</a>
+      <a href="https://horizon.metaventionsai.com/" target="_blank" rel="noopener noreferrer">Convergence Horizon</a>
+      <a href="https://www.metaventionsai.com/" target="_blank" rel="noopener noreferrer">Metaventions AI</a>
     </nav>
   </div>
   <script id="api-reference" data-url="/api/v1/openapi.json"></script>
@@ -137,6 +211,12 @@ export function createRequestHandler(store, { distApiDir = null, staticDir = nul
     const rawUrl = req.url || '/';
     const url = new URL(rawUrl, 'http://127.0.0.1');
     const pathname = url.searchParams.get('__path') || url.pathname;
+    const reqHost = resolveRequestHost(req);
+    const previewHost = isVercelAppHost(reqHost);
+
+    if (previewHost) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
 
     if (method === 'OPTIONS') {
       setCors(res);
@@ -203,7 +283,15 @@ export function createRequestHandler(store, { distApiDir = null, staticDir = nul
       return sendJson(res, 405, { error: 'Method not allowed' });
     }
 
-    // Machine-readable docs
+    // Machine-readable docs & crawler endpoints
+    if (pathname === '/robots.txt') {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return sendText(res, 200, 'text/plain; charset=utf-8', buildRobotsTxt(previewHost));
+    }
+    if (pathname === '/sitemap.xml') {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      return sendText(res, 200, 'application/xml; charset=utf-8', buildSitemapXml(store.getManifest()));
+    }
     if (pathname === '/AGENTS.md') {
       return sendText(res, 200, 'text/markdown; charset=utf-8', store.getAgentsMd());
     }

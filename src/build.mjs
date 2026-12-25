@@ -217,6 +217,17 @@ function buildLlmsTxt({ version, counts, taxonomy, baseUrl }) {
     `- Interactive API Docs (Scalar): ${baseUrl}/docs/`,
     `- Remote Streamable HTTP MCP: ${baseUrl}/mcp`,
     `- Agent Playbook: ${baseUrl}/AGENTS.md`,
+    `- XML Sitemap: ${baseUrl}/sitemap.xml`,
+    `- Robots Policy: ${baseUrl}/robots.txt`,
+    '',
+    '## Metaventions AI Ecosystem',
+    '- Metaventions AI: https://www.metaventionsai.com/',
+    '- The Convergence Horizon (13 verified frontier dispatches): https://horizon.metaventionsai.com/',
+    '- Horizon Issue #013 (SeamForge v0.3 formal-to-physical seam): https://horizon.metaventionsai.com/horizon/2026-12-25-seamforge-v03-closing-formal-physical-seam',
+    '- Horizon Issue #011 (PinForge cross-silo qLDPC & KV-cache compiler): https://horizon.metaventionsai.com/horizon/2026-12-22-cross-silo-compiler-qldpc-cavity-osd-dc-kv-cache',
+    '- Command HQ & Zero-Upload Auditor: https://hq.metaventionsai.com/',
+    '- SeamForge v0.3.0 (Lean 4.12 + Z3 + SymPy + Stim + CalculiX): https://github.com/Dicoangelo/seamforge',
+    '- PinForge v1.6.0 (C++17 qLDPC Cavity-OSD + 7B Triton/MLX KV-cache): https://github.com/Dicoangelo/pinforge',
     '',
     '## Six Pillars',
     ...taxonomy.pillars.map(
@@ -264,7 +275,14 @@ function buildAgentsPlaybook({ version, counts, baseUrl }) {
     '',
     '## Citation Discipline',
     '- Every observation includes `source_url` (`https://`) and `locator`. Cite both.',
-    '- Respect `scope_and_non_leakage.proves_byte_commitment_only`: the Ed25519 seal verifies byte integrity, never truth claims.'
+    '- Respect `scope_and_non_leakage.proves_byte_commitment_only`: the Ed25519 seal verifies byte integrity, never truth claims.',
+    '',
+    '## Metaventions AI Ecosystem',
+    '- Metaventions AI: https://www.metaventionsai.com/',
+    '- The Convergence Horizon: https://horizon.metaventionsai.com/',
+    '- Command HQ & Zero-Upload Auditor: https://hq.metaventionsai.com/',
+    '- SeamForge v0.3.0: https://github.com/Dicoangelo/seamforge',
+    '- PinForge v1.6.0: https://github.com/Dicoangelo/pinforge'
   ].join('\n') + '\n';
 }
 

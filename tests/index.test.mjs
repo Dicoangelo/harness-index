@@ -320,6 +320,75 @@ describe('HTTP REST API, Scalar /docs/, and Remote Streamable HTTP MCP', () => {
 
       const docsHtml = await (await fetch(`${base}/docs/`)).text();
       assert.match(docsHtml, /@scalar\/api-reference/);
+      assert.match(docsHtml, /<link rel="canonical" href="https:\/\/index\.metaventionsai\.com\/docs\/" \/>/);
+      assert.match(docsHtml, /https:\/\/horizon\.metaventionsai\.com\//);
+      assert.match(docsHtml, /https:\/\/www\.metaventionsai\.com\//);
+
+      // Workbench SEO, canonical link, JSON-LD, and ecosystem backlinks
+      const homeRes = await fetch(`${base}/`);
+      const homeHtml = await homeRes.text();
+      assert.equal(homeRes.headers.get('x-robots-tag'), null);
+      assert.match(homeHtml, /<link rel="canonical" href="https:\/\/index\.metaventionsai\.com\/" \/>/);
+      assert.match(homeHtml, /https:\/\/horizon\.metaventionsai\.com\//);
+      assert.match(homeHtml, /https:\/\/www\.metaventionsai\.com\//);
+      const jsonLdMatch = homeHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+      assert.ok(jsonLdMatch, 'Expected Dataset JSON-LD block in web/index.html');
+      const jsonLd = JSON.parse(jsonLdMatch[1]);
+      assert.equal(jsonLd.url, 'https://index.metaventionsai.com/');
+      assert.equal(jsonLd.publisher.url, 'https://www.metaventionsai.com/');
+      assert.ok(jsonLd.relatedLink.includes('https://horizon.metaventionsai.com/'));
+
+      // robots.txt and sitemap.xml on canonical host
+      const robotsRes = await fetch(`${base}/robots.txt`);
+      assert.equal(robotsRes.status, 200);
+      assert.match(robotsRes.headers.get('content-type') || '', /text\/plain/);
+      assert.equal(robotsRes.headers.get('x-robots-tag'), null);
+      const robotsText = await robotsRes.text();
+      assert.match(robotsText, /Allow: \//);
+      assert.match(robotsText, /Sitemap: https:\/\/index\.metaventionsai\.com\/sitemap\.xml/);
+
+      const sitemapRes = await fetch(`${base}/sitemap.xml`);
+      assert.equal(sitemapRes.status, 200);
+      assert.match(sitemapRes.headers.get('content-type') || '', /application\/xml/);
+      const sitemapXml = await sitemapRes.text();
+      assert.match(sitemapXml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+      assert.match(sitemapXml, /<loc>https:\/\/index\.metaventionsai\.com\/<\/loc>/);
+      assert.match(sitemapXml, /<loc>https:\/\/index\.metaventionsai\.com\/docs\/<\/loc>/);
+      assert.doesNotMatch(sitemapXml, /vercel\.app/);
+
+      // Preview *.vercel.app host must send X-Robots-Tag: noindex, nofollow and disallow crawling
+      const previewHome = await fetch(`${base}/`, { headers: { 'X-Forwarded-Host': 'harness-index.vercel.app' } });
+      assert.equal(previewHome.status, 200);
+      assert.equal(previewHome.headers.get('x-robots-tag'), 'noindex, nofollow');
+
+      const previewRobots = await fetch(`${base}/robots.txt`, { headers: { 'X-Forwarded-Host': 'harness-index-preview.vercel.app' } });
+      assert.equal(previewRobots.status, 200);
+      assert.equal(previewRobots.headers.get('x-robots-tag'), 'noindex, nofollow');
+      assert.match(await previewRobots.text(), /Disallow: \//);
+
+      const previewSitemap = await fetch(`${base}/sitemap.xml`, { headers: { 'X-Forwarded-Host': 'harness-index.vercel.app' } });
+      assert.equal(previewSitemap.status, 200);
+      assert.equal(previewSitemap.headers.get('x-robots-tag'), 'noindex, nofollow');
+      assert.doesNotMatch(await previewSitemap.text(), /vercel\.app/);
+
+      // vercel.json enforces rewrites and *.vercel.app edge noindex headers
+      const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'vercel.json'), 'utf8'));
+      assert.ok(vercelCfg.rewrites.some((r) => r.source === '/robots.txt'));
+      assert.ok(vercelCfg.rewrites.some((r) => r.source === '/sitemap.xml'));
+      assert.ok(
+        vercelCfg.headers.some(
+          (h) =>
+            Array.isArray(h.has) &&
+            h.has.some((c) => c.type === 'host' && String(c.value).includes('vercel')) &&
+            h.headers.some((hdr) => hdr.key === 'X-Robots-Tag' && hdr.value === 'noindex, nofollow')
+        )
+      );
+
+      // llms.txt includes ecosystem links and sitemap
+      const llmsTxt = await (await fetch(`${base}/llms.txt`)).text();
+      assert.match(llmsTxt, /https:\/\/horizon\.metaventionsai\.com\//);
+      assert.match(llmsTxt, /https:\/\/www\.metaventionsai\.com\//);
+      assert.match(llmsTxt, /https:\/\/index\.metaventionsai\.com\/sitemap\.xml/);
 
       // MCP initialize
       const initRes = await fetch(`${base}/mcp`, {

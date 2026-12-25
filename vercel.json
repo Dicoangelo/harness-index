@@ -15,7 +15,9 @@
     { "source": "/docs/", "destination": "/api/index.mjs?__path=/docs/" },
     { "source": "/docs/:path*", "destination": "/api/index.mjs?__path=/docs/:path*" },
     { "source": "/AGENTS.md", "destination": "/api/index.mjs?__path=/AGENTS.md" },
-    { "source": "/llms.txt", "destination": "/api/index.mjs?__path=/llms.txt" }
+    { "source": "/llms.txt", "destination": "/api/index.mjs?__path=/llms.txt" },
+    { "source": "/robots.txt", "destination": "/api/index.mjs?__path=/robots.txt" },
+    { "source": "/sitemap.xml", "destination": "/api/index.mjs?__path=/sitemap.xml" }
   ],
   "headers": [
     {
@@ -23,6 +25,18 @@
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "^(.*)\\.vercel\\.app$"
+        }
+      ],
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]
     }
   ]

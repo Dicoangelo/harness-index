@@ -1,7 +1,9 @@
 # harness-index
 
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25546563-a855f7?style=for-the-badge&logo=zenodo&logoColor=white&labelColor=0d1117)](https://doi.org/10.5281/zenodo.25546563)
-[![Live Index](https://img.shields.io/badge/Live-index.metaventionsai.com-00d9ff?style=for-the-badge&labelColor=0d1117)](https://index.metaventionsai.com)
+[![Live Index](https://img.shields.io/badge/Live-index.metaventionsai.com-00d9ff?style=for-the-badge&labelColor=0d1117)](https://index.metaventionsai.com/)
+[![Convergence Horizon](https://img.shields.io/badge/Convergence_Horizon-13_Dispatches-00d9ff?style=for-the-badge&logo=rss&logoColor=white&labelColor=0d1117)](https://horizon.metaventionsai.com/)
+[![Metaventions AI](https://img.shields.io/badge/Metaventions_AI-metaventionsai.com-a855f7?style=for-the-badge&logo=safari&logoColor=white&labelColor=0d1117)](https://www.metaventionsai.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-00d9ff?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
 **The open, zero-dependency, Ed25519-signed index and typed lite-graph for Model-7 frontier agent harness engineering, memory compaction, post-linguistic oversight, formal verification, spectral stability, and runtime provenance.**
@@ -53,6 +55,8 @@ Static Markdown catalogs stop at reading and search. `harness-index` adds two en
 | Scalar OpenAPI 3.1 Docs | `https://index.metaventionsai.com/docs/` | Interactive REST API reference |
 | Agent Playbook | `https://index.metaventionsai.com/AGENTS.md` | Machine-oriented operating instructions for coding and research agents |
 | `llms.txt` | `https://index.metaventionsai.com/llms.txt` | Concise discovery manifest |
+| XML Sitemap | `https://index.metaventionsai.com/sitemap.xml` | Canonical crawler sitemap (`index.metaventionsai.com`) |
+| Robots Policy | `https://index.metaventionsai.com/robots.txt` | Crawler rules with automatic `*.vercel.app` noindex protection |
 | Signed Manifest | `https://index.metaventionsai.com/api/v1/manifest.json` | Ed25519 + JCS + RFC 6962 Merkle root seal |
 | Full Corpus JSONL | `https://index.metaventionsai.com/api/v1/index.jsonl` | Streaming record feed |
 | Typed Lite-Graph | `https://index.metaventionsai.com/api/v1/graph.json` | `78` technique nodes, `414` typed edges |
@@ -150,4 +154,4 @@ Repository layout:
 - **Code, tooling, schemas, and verifier (`src/`, `api/`, `web/`, `verify.mjs`, `tests/`):** MIT License.
 - **Structured index corpus and Markdown specifications (`techniques/`, `recipes/`, `playbooks/`, `open-problems/`, `labs/`, `SOURCES.md`, `dist/api/v1/`):** CC0 1.0 Universal (Public Domain Dedication). Primary papers, standards, and blog posts remain the work of their respective authors and are cited by canonical `https://` URL and exact locator.
 
-Maintained by [Dico Angelo](https://github.com/Dicoangelo) / [Metaventions AI](https://www.metaventionsai.com/) | [HQ](https://hq.metaventionsai.com/) | [Auditor](https://hq.metaventionsai.com/audit) | [Horizon](https://horizon.metaventionsai.com/) | [Frontier Alpha](https://frontier-alpha.metaventionsai.com/boundary).
+Maintained by [Dico Angelo](https://github.com/Dicoangelo) / [Metaventions AI](https://www.metaventionsai.com/) | [The Convergence Horizon](https://horizon.metaventionsai.com/) ([Issue #013: SeamForge v0.3](https://horizon.metaventionsai.com/horizon/2026-12-25-seamforge-v03-closing-formal-physical-seam) | [Issue #011: PinForge](https://horizon.metaventionsai.com/horizon/2026-12-22-cross-silo-compiler-qldpc-cavity-osd-dc-kv-cache)) | [SeamForge](https://github.com/Dicoangelo/seamforge) | [PinForge](https://github.com/Dicoangelo/pinforge) | [HQ](https://hq.metaventionsai.com/) | [Auditor](https://hq.metaventionsai.com/audit) | [Frontier Alpha](https://frontier-alpha.metaventionsai.com/boundary).
